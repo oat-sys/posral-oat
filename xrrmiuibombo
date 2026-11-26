@@ -15950,14 +15950,39 @@ do
         return Frame
     end
 
-    --// Chinese-style serpent dragon: a long body that follows the head's path and ripples like a snake
+    --// moves a chain of nodes (hair / whiskers / mane strands) so it flows like it's in the wind
+    local function FlowStrand(Strand, Now, Wave, Speed)
+        local X, Y = Strand.X, Strand.Y
+        for Index, Node in Strand.Nodes do
+            local Angle = math.rad(Strand.Angle + math.sin(Now * (Speed or 4) - Index * 0.7 + Strand.Phase) * Wave * (Index / #Strand.Nodes))
+            X += math.cos(Angle) * Strand.Step
+            Y += math.sin(Angle) * Strand.Step
+            Node.Position = UDim2.fromOffset(X, Y)
+        end
+    end
+
+    local function MakeStrand(Parent, X, Y, Angle, Count, Step, StartSize, EndSize, StartColor, EndColor, ZIndex, Phase)
+        local Strand = { X = X, Y = Y, Angle = Angle, Step = Step, Phase = Phase or 0, Nodes = {} }
+        for Index = 1, Count do
+            local K = (Index - 1) / math.max(1, Count - 1)
+            local Size = StartSize + (EndSize - StartSize) * K
+            local Node = Part(Parent, Size, Size, StartColor:Lerp(EndColor, K), ZIndex, Round)
+            Node.BackgroundTransparency = K * 0.45
+            Strand.Nodes[Index] = Node
+        end
+        return Strand
+    end
+
+    --// Eastern serpent dragon: sleek scaled body that follows the head's path, glowing mane, horns, whiskers and a pearl
     function Renderers.Dragon(Container, Palette, Scale)
         local Body = KittyRGB(Palette.K)
-        local Black = Color3.new(0, 0, 0)
-        local Dark = Body:Lerp(Black, 0.4)
-        local Belly = Body:Lerp(Color3.fromRGB(255, 225, 150), 0.65)
-        local Mane = Color3.fromRGB(255, 110, 40):Lerp(Body, 0.2)
-        local Gold = Color3.fromRGB(255, 210, 90)
+        local Black, White = Color3.new(0, 0, 0), Color3.new(1, 1, 1)
+        local Dark = Body:Lerp(Black, 0.45)
+        local Light = Body:Lerp(White, 0.3)
+        local Belly = Body:Lerp(Color3.fromRGB(255, 228, 160), 0.7)
+        local Mane = Color3.fromRGB(255, 120, 40):Lerp(Body, 0.15)
+        local Gold = Color3.fromRGB(255, 214, 110)
+        local Glow = Mane:Lerp(White, 0.35)
 
         local Root = Instance.new("Frame")
         Root.BackgroundTransparency = 1
@@ -15965,87 +15990,159 @@ do
         Root.ZIndex = 51
         Root.Parent = Container
 
-        --// body segments: scale-ish circles with a belly stripe and a spiky fin on top
-        local Count = 18
-        local Spacing = 6.5 * Scale
+        --// body: tapered round segments with shading, scale plates, a belly stripe, alternating spines and a soft glow
+        local Count = 24
+        local Spacing = 5.5 * Scale
         local Segments = {}
         for Index = 1, Count do
-            local Size = math.max(4, 17 - Index * 0.75) * Scale
-            local Z = 52 + (Count - Index) * 3
-            local Main = Part(Root, Size, Size, Body, Z + 1, Round)
-            local Stroke = Instance.new("UIStroke")
-            Stroke.Color = Dark
-            Stroke.Parent = Main
+            local K = Index / Count
+            local Size = (14 * (1 - K ^ 1.4) + 3.5) * Scale
+            if Index <= 2 then
+                Size *= 0.85
+            end
+            local Z = 60 + (Count - Index) * 4
+            local Seg = { Size = Size }
+            if Index % 3 == 1 then
+                Seg.Halo = Part(Root, Size * 2.3, Size * 2.3, Glow, 52, Round)
+                Seg.Halo.BackgroundTransparency = 0.9
+            end
+            Seg.Main = Part(Root, Size, Size, White, Z + 1, Round)
             local Shade = Instance.new("UIGradient")
             Shade.Rotation = 90
-            Shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 200, 200))
-            Shade.Parent = Main
-            local BellyDot = Part(Root, Size * 0.5, Size * 0.5, Belly, Z + 2, Round)
-            local Fin = Part(Root, Size * 0.5, Size * 0.5, Mane, Z, UDim.new(0, 1))
-            Segments[Index] = { Main = Main, Belly = BellyDot, Fin = Fin, Size = Size }
+            Shade.Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Light),
+                ColorSequenceKeypoint.new(0.55, Body),
+                ColorSequenceKeypoint.new(1, Dark),
+            })
+            Shade.Parent = Seg.Main
+            local Stroke = Instance.new("UIStroke")
+            Stroke.Color = Dark
+            Stroke.Thickness = 1.2
+            Stroke.Parent = Seg.Main
+            Seg.Plate = Part(Root, Size * 0.5, Size * 0.5, Light, Z + 2, Round)
+            Seg.Plate.BackgroundTransparency = 0.4
+            Seg.Belly = Part(Root, Size * 0.75, Size * 0.3, Belly, Z + 2, Round)
+            local Tall = Index % 2 == 0
+            Seg.Spine = Part(Root, Size * (Tall and 0.26 or 0.18) + 1, Size * (Tall and 0.8 or 0.5), Mane, Z, Round)
+            Segments[Index] = Seg
         end
 
-        --// little claws on two body segments
+        --// four legs with golden claws
         local Legs = {}
-        for _, SegIndex in { 4, 11 } do
+        for _, SegIndex in { 5, 14 } do
             for _, Side in { -1, 1 } do
-                local Claw = Part(Root, 3 * Scale, 9 * Scale, Dark, 52 + (Count - SegIndex) * 3, Round)
-                table.insert(Legs, { Claw = Claw, Seg = SegIndex, Side = Side })
+                local Z = 60 + (Count - SegIndex) * 4
+                table.insert(Legs, {
+                    Seg = SegIndex, Side = Side,
+                    Upper = Part(Root, 4 * Scale, 9 * Scale, Dark, Z, Round),
+                    Claw = Part(Root, 6 * Scale, 3 * Scale, Gold, Z, Round),
+                })
             end
         end
 
-        --// flame-like tail fins
-        local TailFins = { Part(Root, 6 * Scale, 15 * Scale, Mane, 51, Round), Part(Root, 6 * Scale, 15 * Scale, Mane, 51, Round) }
+        --// flowing flame tuft on the tail
+        local TailStrands = {}
+        for Index = 1, 5 do
+            TailStrands[Index] = MakeStrand(Root, 0, 0, 0, 5, 3.2 * Scale, 5 * Scale, 2 * Scale, Mane, Glow, 55, Index)
+        end
 
-        --// the glowing pearl it chases
-        local Pearl = Part(Root, 10 * Scale, 10 * Scale, Color3.new(1, 1, 1), 130, Round)
+        --// pearl with an orbiting spark
+        local PearlGlow = Part(Root, 24 * Scale, 24 * Scale, Color3.fromRGB(150, 230, 255), 300, Round)
+        PearlGlow.BackgroundTransparency = 0.8
+        local Pearl = Part(Root, 11 * Scale, 11 * Scale, White, 301, Round)
         local PearlGradient = Instance.new("UIGradient")
         PearlGradient.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 220, 255))
         PearlGradient.Parent = Pearl
-        local PearlGlow = Part(Root, 20 * Scale, 20 * Scale, Color3.fromRGB(150, 230, 255), 129, Round)
-        PearlGlow.BackgroundTransparency = 0.8
+        local Spark = Part(Root, 3 * Scale, 3 * Scale, White, 302, Round)
 
-        --// heads (one facing each way)
+        --// embers that drift off the mane
+        local Embers = {}
+        for Index = 1, 12 do
+            local Ember = Part(Root, 2.5 * Scale, 2.5 * Scale, Glow, 299, Round)
+            Ember.Visible = false
+            Embers[Index] = { Frame = Ember, Born = -10, X = 0, Y = 0, DX = 0 }
+        end
+        local NextEmber, LastEmber = 1, 0
+
+        --// heads (built once facing each way)
         local function BuildHead(Sign)
-            local Holder = Pivot(Root, 0, 0, 140)
+            local Holder = Pivot(Root, 0, 0, 200)
             local Scaler = Instance.new("UIScale")
             Scaler.Scale = Scale
             Scaler.Parent = Holder
             local Head = { Holder = Holder, Mane = {}, Whiskers = {} }
-            for Index = 1, 4 do
-                local Flame = Part(Holder, 7, 13, Mane, 141, Round)
-                Flame.Position = UDim2.fromOffset(-12 * Sign - Index * 2 * Sign, -6 + Index * 4)
-                Flame.Rotation = Sign * (-30 + Index * 15)
-                Head.Mane[Index] = Flame
+
+            local HeadGlow = Part(Holder, 48, 36, Glow, 200, Round)
+            HeadGlow.BackgroundTransparency = 0.88
+            for Index = 1, 6 do
+                local Angle = (Sign == 1 and 180 or 0) + Sign * (-45 + Index * 14)
+                Head.Mane[Index] = MakeStrand(Holder, -7 * Sign, -7 + Index * 2.5, Angle, 5, 3.4, 7, 3, Mane, Glow, 201, Index)
             end
-            local HornA = Part(Holder, 3, 15, Gold, 142, Round)
-            HornA.Position = UDim2.fromOffset(-6 * Sign, -12)
-            HornA.Rotation = Sign * -35
-            local HornB = Part(Holder, 3, 13, Gold, 142, Round)
-            HornB.Position = UDim2.fromOffset(-10 * Sign, -9)
-            HornB.Rotation = Sign * -60
-            local Skull = Part(Holder, 22, 17, Body, 143, UDim.new(0, 8))
+            --// two swept-back horns, each a curved chain
+            for HornIndex, Start in { { -4, -8, -150 }, { -8, -6, -165 } } do
+                local X, Y = Start[1] * Sign, Start[2]
+                local Angle = Sign == 1 and Start[3] or (-180 - Start[3])
+                for Node = 1, 5 do
+                    local Size = 4.2 - Node * 0.5
+                    local Bit = Part(Holder, Size, Size, Gold:Lerp(Color3.fromRGB(255, 245, 220), Node / 5), 203, Round)
+                    Bit.Position = UDim2.fromOffset(X, Y)
+                    X += math.cos(math.rad(Angle)) * 2.8
+                    Y += math.sin(math.rad(Angle)) * 2.8
+                    Angle += Sign * (HornIndex == 1 and 9 or 6)
+                end
+            end
+            for Index = 1, 3 do
+                local Spike = Part(Holder, 2, 6, Gold, 203, Round)
+                Spike.Position = UDim2.fromOffset(-5 * Sign, 3 + Index * 2)
+                Spike.Rotation = Sign * (60 + Index * 10)
+            end
+
+            local Skull = Part(Holder, 20, 14, White, 204, UDim.new(0, 7))
+            Skull.Position = UDim2.fromOffset(-1 * Sign, 0)
+            local SkullShade = Instance.new("UIGradient")
+            SkullShade.Rotation = 90
+            SkullShade.Color = ColorSequence.new(Light, Dark)
+            SkullShade.Parent = Skull
             local SkullStroke = Instance.new("UIStroke")
             SkullStroke.Color = Dark
             SkullStroke.Parent = Skull
-            local Snout = Part(Holder, 15, 10, Body:Lerp(Belly, 0.35), 144, UDim.new(0, 4))
-            Snout.Position = UDim2.fromOffset(11 * Sign, 3)
-            local Jaw = Part(Holder, 12, 5, Belly, 144, UDim.new(0, 2))
-            Jaw.Position = UDim2.fromOffset(9 * Sign, 9)
-            local Nostril = Part(Holder, 2, 2, Dark, 145)
-            Nostril.Position = UDim2.fromOffset(16 * Sign, 0)
-            Head.Eye = Part(Holder, 6, 6, Color3.new(1, 1, 1), 145, Round)
-            Head.Eye.Position = UDim2.fromOffset(3 * Sign, -3)
-            Head.Pupil = Part(Holder, 2, 4, Color3.fromRGB(20, 10, 10), 146, UDim.new(0, 1))
-            Head.Pupil.Position = UDim2.fromOffset(4 * Sign, -3)
-            local Brow = Part(Holder, 8, 2, Gold, 146, UDim.new(0, 1))
-            Brow.Position = UDim2.fromOffset(2 * Sign, -8)
-            Brow.Rotation = Sign * -15
+
+            local Snout = Part(Holder, 19, 8, White, 205, UDim.new(0, 4))
+            Snout.Position = UDim2.fromOffset(11 * Sign, 1)
+            local SnoutShade = Instance.new("UIGradient")
+            SnoutShade.Rotation = 90
+            SnoutShade.Color = ColorSequence.new(Light, Body)
+            SnoutShade.Parent = Snout
+            local NoseTip = Part(Holder, 5, 5, Light, 206, Round)
+            NoseTip.Position = UDim2.fromOffset(19 * Sign, 0)
+            local Nostril = Part(Holder, 2, 2, Dark, 207, Round)
+            Nostril.Position = UDim2.fromOffset(19 * Sign, -1)
+
+            Head.Jaw = Pivot(Holder, 2 * Sign, 5, 204)
+            local Jaw = Part(Head.Jaw, 16, 5, Belly, 204, UDim.new(0, 2))
+            Jaw.Position = UDim2.fromOffset(8 * Sign, 1)
+            for _, X in { 12, 16 } do
+                local Tooth = Part(Holder, 2, 3, White, 206)
+                Tooth.Position = UDim2.fromOffset(X * Sign, 5)
+            end
+
+            local Brow = Part(Holder, 12, 3, Dark, 207, Round)
+            Brow.Position = UDim2.fromOffset(3 * Sign, -6)
+            Brow.Rotation = Sign * -10
+            local EyeGlow = Part(Holder, 11, 8, Color3.fromRGB(255, 230, 90), 205, Round)
+            EyeGlow.Position = UDim2.fromOffset(5 * Sign, -3)
+            EyeGlow.BackgroundTransparency = 0.7
+            Head.EyeGlow = EyeGlow
+            local Socket = Part(Holder, 7, 5, Dark, 206, Round)
+            Socket.Position = UDim2.fromOffset(4 * Sign, -3)
+            Head.Socket = Socket
+            Head.Iris = Part(Holder, 5, 3, Color3.fromRGB(255, 230, 90), 207, Round)
+            Head.Iris.Position = UDim2.fromOffset(5 * Sign, -3)
+            Head.Pupil = Part(Holder, 1, 3, Black, 208)
+            Head.Pupil.Position = UDim2.fromOffset(5 * Sign, -3)
+
             for Index = 1, 2 do
-                local WhiskerPivot = Pivot(Holder, 16 * Sign, 4, 147)
-                local Whisker = Part(WhiskerPivot, 22, 2, Gold, 147, Round)
-                Whisker.Position = UDim2.fromOffset(11 * Sign, 0)
-                Head.Whiskers[Index] = WhiskerPivot
+                Head.Whiskers[Index] = MakeStrand(Holder, 19 * Sign, 2 + Index, (Sign == 1 and 150 or 30) + Sign * Index * 15, 8, 3, 2.4, 1.2, Gold, Gold, 209, Index * 2)
             end
             return Head
         end
@@ -16057,31 +16154,34 @@ do
             table.clear(History)
         end
 
+        local function Deg(Vector)
+            return math.deg(math.atan2(Vector.Y, Vector.X))
+        end
+
         function Renderer.Update(Now, _, State, Moving, FacingLeft, X, Y)
             local Sign = FacingLeft and -1 or 1
             local Sleeping = State == "sleep"
             local HeadPos = Vector2.new(X, Y - 18 * Scale)
             if not Moving and not Sleeping then
                 --// idle: glide in a lazy figure-8 so the long body trails behind
-                HeadPos += Vector2.new(math.sin(Now * 0.9) * 30 * Scale, math.sin(Now * 1.8) * 10 * Scale)
+                HeadPos += Vector2.new(math.sin(Now * 0.9) * 34 * Scale, math.sin(Now * 1.8) * 12 * Scale)
             end
             if not History[1] or (HeadPos - History[1]).Magnitude > 0.6 then
                 table.insert(History, 1, HeadPos)
-                if #History > 700 then
+                if #History > 800 then
                     table.remove(History)
                 end
             end
-            --// face the way the head is actually travelling
             local Velocity = HeadPos - (History[4] or HeadPos)
             if math.abs(Velocity.X) > 0.4 then
                 Sign = Velocity.X < 0 and -1 or 1
             end
 
-            --// walk back along the path the head took and place each segment on it
+            --// place every segment along the path the head travelled
             local Points = History
             local Walked, Cursor = 0, 1
             local Previous = HeadPos
-            local Amp = (Sleeping and 0.5 or (Moving and 3.5 or 2)) * Scale
+            local Amp = (Sleeping and 0.4 or (Moving and 3 or 1.8)) * Scale
             for Index, Seg in Segments do
                 local Target = Index * Spacing
                 while Cursor < #Points and Walked + (Points[Cursor + 1] - Points[Cursor]).Magnitude < Target do
@@ -16094,70 +16194,328 @@ do
                     local Length = (B - A).Magnitude
                     Spot = A:Lerp(B, Length > 0 and (Target - Walked) / Length or 0)
                 else
-                    --// not enough path yet: trail straight out behind
                     Spot = Points[#Points] + Vector2.new(-Sign * (Target - Walked), 0)
                 end
-
                 local Tangent = Previous - Spot
-                if Tangent.Magnitude < 0.01 then
-                    Tangent = Vector2.new(Sign, 0)
-                end
-                Tangent = Tangent.Unit
+                Tangent = Tangent.Magnitude > 0.01 and Tangent.Unit or Vector2.new(Sign, 0)
                 local Normal = Vector2.new(-Tangent.Y, Tangent.X)
                 if Normal.Y > 0 then
                     Normal = -Normal
                 end
-                Spot += Normal * math.sin(Now * 5 - Index * 0.7) * Amp * math.min(1, Index / 4)
+                Spot += Normal * math.sin(Now * 5 - Index * 0.6) * Amp * math.min(1, Index / 4)
                 Previous = Spot
                 Seg.Spot, Seg.Normal, Seg.Tangent = Spot, Normal, Tangent
 
                 Seg.Main.Position = UDim2.fromOffset(Spot.X, Spot.Y)
-                local FinSpot = Spot + Normal * (Seg.Size * 0.48)
-                Seg.Fin.Position = UDim2.fromOffset(FinSpot.X, FinSpot.Y)
-                Seg.Fin.Rotation = 45 + math.deg(math.atan2(Tangent.Y, Tangent.X))
-                local BellySpot = Spot - Normal * (Seg.Size * 0.18)
+                if Seg.Halo then
+                    Seg.Halo.Position = Seg.Main.Position
+                    Seg.Halo.BackgroundTransparency = 0.88 + math.sin(Now * 3 + Index) * 0.04
+                end
+                local PlateSpot = Spot + Normal * (Seg.Size * 0.12)
+                Seg.Plate.Position = UDim2.fromOffset(PlateSpot.X, PlateSpot.Y)
+                local BellySpot = Spot - Normal * (Seg.Size * 0.3)
                 Seg.Belly.Position = UDim2.fromOffset(BellySpot.X, BellySpot.Y)
+                Seg.Belly.Rotation = Deg(Tangent)
+                local SpineSpot = Spot + Normal * (Seg.Size * 0.55)
+                Seg.Spine.Position = UDim2.fromOffset(SpineSpot.X, SpineSpot.Y)
+                Seg.Spine.Rotation = Deg(Normal) - 90 + math.sin(Now * 6 + Index) * 6
             end
 
             for _, Leg in Legs do
                 local Seg = Segments[Leg.Seg]
-                local Spot = Seg.Spot - Seg.Normal * (Seg.Size * 0.6) + Seg.Tangent * (Leg.Side * 3 * Scale)
-                Leg.Claw.Position = UDim2.fromOffset(Spot.X, Spot.Y)
-                Leg.Claw.Rotation = (Moving and math.sin(Now * 9 + Leg.Seg + Leg.Side) * 30 or 12 * Leg.Side)
+                local Swing = Moving and math.sin(Now * 9 + Leg.Seg + Leg.Side) * 4 * Scale or 0
+                local Hip = Seg.Spot - Seg.Normal * (Seg.Size * 0.55) + Seg.Tangent * (Leg.Side * 3 * Scale + Swing)
+                Leg.Upper.Position = UDim2.fromOffset(Hip.X, Hip.Y)
+                Leg.Upper.Rotation = Deg(Seg.Normal) - 90 + Swing * 4
+                local Foot = Hip - Seg.Normal * (5 * Scale)
+                Leg.Claw.Position = UDim2.fromOffset(Foot.X, Foot.Y)
+                Leg.Claw.Rotation = Deg(Seg.Tangent)
             end
 
             local Last = Segments[Count]
-            local TailAngle = math.deg(math.atan2(Last.Tangent.Y, Last.Tangent.X))
-            for Index, Fin in TailFins do
-                local Spread = (Index == 1 and 1 or -1) * (40 + math.sin(Now * 6) * 15)
-                local Spot = Last.Spot - Last.Tangent * (6 * Scale)
-                Fin.Position = UDim2.fromOffset(Spot.X, Spot.Y)
-                Fin.Rotation = TailAngle + 90 + Spread
+            for Index, Strand in TailStrands do
+                Strand.X, Strand.Y = Last.Spot.X, Last.Spot.Y
+                Strand.Angle = Deg(-Last.Tangent) + (Index - 3) * 16
+                FlowStrand(Strand, Now, 30, 5)
             end
 
-            --// head: face the right way, tilt with the climb, whiskers sway, mane flickers
+            --// head
             local Head = Heads[Sign]
-            Heads[Sign].Holder.Visible = true
+            Head.Holder.Visible = true
             Heads[-Sign].Holder.Visible = false
             Head.Holder.Position = UDim2.fromOffset(HeadPos.X, HeadPos.Y)
             local Older = History[math.min(#History, 8)] or HeadPos
             Head.Holder.Rotation = math.clamp((HeadPos.Y - Older.Y) * 2, -25, 25) * Sign
-            for Index, Whisker in Head.Whiskers do
-                local Base = Index == 1 and 15 or 50
-                Whisker.Rotation = Sign * (Base + math.sin(Now * 3 + Index) * (Sleeping and 4 or 14))
+            for _, Strand in Head.Mane do
+                FlowStrand(Strand, Now, Sleeping and 8 or 28, 5)
             end
-            for Index, Flame in Head.Mane do
-                Flame.Size = UDim2.fromOffset(7, 13 + math.sin(Now * 12 + Index) * 3)
+            for _, Strand in Head.Whiskers do
+                FlowStrand(Strand, Now, Sleeping and 6 or 22, 3)
             end
-            Head.Eye.Size = Sleeping and UDim2.fromOffset(6, 2) or UDim2.fromOffset(6, 6)
+            Head.Jaw.Rotation = Sign * ((State == "happy" and 22) or (Sleeping and 0) or (3 + math.sin(Now * 2) * 3))
+            Head.Iris.Visible = not Sleeping
             Head.Pupil.Visible = not Sleeping
+            Head.Socket.Size = Sleeping and UDim2.fromOffset(7, 2) or UDim2.fromOffset(7, 5)
+            Head.EyeGlow.BackgroundTransparency = Sleeping and 1 or (0.65 + math.sin(Now * 4) * 0.1)
+
+            --// embers from the mane
+            if not Sleeping and Now - LastEmber > 0.09 then
+                LastEmber = Now
+                local Ember = Embers[NextEmber]
+                NextEmber = NextEmber % #Embers + 1
+                Ember.Born = Now
+                Ember.X = HeadPos.X - Sign * 10 * Scale + math.random(-4, 4)
+                Ember.Y = HeadPos.Y - 4 * Scale + math.random(-4, 4)
+                Ember.DX = -Sign * math.random(6, 16)
+            end
+            for _, Ember in Embers do
+                local Age = (Now - Ember.Born) / 0.8
+                local Alive = Age >= 0 and Age < 1
+                Ember.Frame.Visible = Alive
+                if Alive then
+                    Ember.Frame.Position = UDim2.fromOffset(Ember.X + Ember.DX * Age, Ember.Y - Age * 18 * Scale)
+                    Ember.Frame.BackgroundTransparency = Age
+                end
+            end
 
             local PearlSpot = Sleeping and (HeadPos + Vector2.new(Sign * 26 * Scale, 8 * Scale))
-                or (HeadPos + Vector2.new(Sign * 34 * Scale, -6 * Scale + math.sin(Now * 2) * 6))
+                or (HeadPos + Vector2.new(Sign * 36 * Scale, -6 * Scale + math.sin(Now * 2) * 6))
             Pearl.Position = UDim2.fromOffset(PearlSpot.X, PearlSpot.Y)
             PearlGlow.Position = Pearl.Position
             PearlGlow.BackgroundTransparency = 0.75 + math.sin(Now * 3) * 0.1
             PearlGradient.Rotation = (Now * 120) % 360
+            Spark.Position = UDim2.fromOffset(PearlSpot.X + math.cos(Now * 4) * 9 * Scale, PearlSpot.Y + math.sin(Now * 4) * 4 * Scale)
+        end
+
+        return Renderer
+    end
+
+    --// Seraphim: six long radiant wings fanned like a crest, ring-and-cross halo, tall glowing figure,
+    --// hanging chains with sunbursts, god rays and a soft aura. Wings still beat, slow and majestic.
+    function Renderers.Seraph(Container, Palette, Scale)
+        local Ivory = Color3.fromRGB(255, 240, 215)
+        local Glow = Color3.fromRGB(255, 214, 150)
+        local Shadow = Color3.fromRGB(150, 120, 90)
+        local Hair = KittyRGB(Palette.K):Lerp(Ivory, 0.7)
+
+        local Root = Instance.new("Frame")
+        Root.BackgroundTransparency = 1
+        Root.Size = UDim2.fromScale(1, 1)
+        Root.ZIndex = 51
+        Root.Parent = Container
+
+        local Holder = Pivot(Root, 0, 0, 52)
+        local Scaler = Instance.new("UIScale")
+        Scaler.Scale = Scale * 1.35
+        Scaler.Parent = Holder
+
+        local function Fade(Frame, From, To, Rotation)
+            local Gradient = Instance.new("UIGradient")
+            Gradient.Rotation = Rotation or 0
+            Gradient.Transparency = NumberSequence.new(From, To)
+            Gradient.Parent = Frame
+            return Gradient
+        end
+
+        --// soft aura + slowly turning god rays
+        local Auras = {}
+        for Index, Spec in ipairs({ { 170, 0.94 }, { 120, 0.91 }, { 74, 0.86 } }) do
+            local Aura = Part(Holder, Spec[1], Spec[1], Glow, 52, Round)
+            Aura.Position = UDim2.fromOffset(0, -10)
+            Aura.BackgroundTransparency = Spec[2]
+            Auras[Index] = { Aura, Spec[2] }
+        end
+        local Rays = Pivot(Holder, 0, -10, 52)
+        for Index = 1, 16 do
+            local RayPivot = Pivot(Rays, 0, 0, 52)
+            RayPivot.Rotation = Index * 22.5
+            local Ray = Part(RayPivot, 1.5, 70, Glow, 52, Round)
+            Ray.Position = UDim2.fromOffset(0, -40)
+            Fade(Ray, 0.55, 1, 270)
+        end
+
+        --// wings: three pairs, each a fan of long primaries with a layer of shorter coverts on top
+        local Wings = {}
+        local function MakeWing(Side, Base, Length, Z, Amp, Phase)
+            local Shoulder = Pivot(Holder, Side * 4, -6, Z)
+            local Feathers = {}
+            local function Layer(Count, Scale2, Width, Spread, LayerZ, Opacity)
+                for Index = 1, Count do
+                    local K = (Index - 1) / math.max(1, Count - 1)
+                    local FeatherPivot = Pivot(Shoulder, 0, 0, LayerZ)
+                    local FeatherLength = Length * Scale2 * (1 - K * 0.45)
+                    local Feather = Part(FeatherPivot, FeatherLength, Width * (1 - K * 0.3), Ivory, LayerZ, Round)
+                    Feather.Position = UDim2.fromOffset(Side * FeatherLength / 2, 0)
+                    local Gradient = Instance.new("UIGradient")
+                    Gradient.Rotation = Side == 1 and 0 or 180
+                    Gradient.Color = ColorSequence.new({
+                        ColorSequenceKeypoint.new(0, Shadow:Lerp(Ivory, 0.5)),
+                        ColorSequenceKeypoint.new(0.5, Ivory),
+                        ColorSequenceKeypoint.new(1, Glow),
+                    })
+                    Gradient.Transparency = NumberSequence.new({
+                        NumberSequenceKeypoint.new(0, Opacity),
+                        NumberSequenceKeypoint.new(0.75, Opacity + 0.05),
+                        NumberSequenceKeypoint.new(1, 0.85),
+                    })
+                    Gradient.Parent = Feather
+                    table.insert(Feathers, { Pivot = FeatherPivot, Fan = (K - 0.5) * Spread })
+                end
+            end
+            Layer(9, 1, 5, 34, Z, 0.05)          --// long primaries
+            Layer(6, 0.5, 6, 30, Z + 1, 0)       --// short coverts on top
+            table.insert(Wings, { Pivot = Shoulder, Side = Side, Base = Base, Amp = Amp, Phase = Phase, Feathers = Feathers })
+        end
+        for _, Side in { -1, 1 } do
+            MakeWing(Side, -52, 70, 54, 7, 0)    --// upper pair, raised high
+            MakeWing(Side, 34, 58, 56, 6, 0.3)   --// lower pair, sweeping down
+            MakeWing(Side, -8, 82, 58, 11, 0.15) --// big middle pair
+        end
+
+        --// ring-and-cross halo (the inner ring turns like a spinning sphere)
+        local HaloCenter = Pivot(Holder, 0, -26, 61)
+        local Ring = Part(HaloCenter, 28, 28, Glow, 61, Round)
+        Ring.BackgroundTransparency = 1
+        local RingStroke = Instance.new("UIStroke")
+        RingStroke.Color = Glow
+        RingStroke.Thickness = 1.5
+        RingStroke.Parent = Ring
+        local Spinner = Part(HaloCenter, 28, 28, Glow, 61, Round)
+        Spinner.BackgroundTransparency = 1
+        local SpinnerStroke = Instance.new("UIStroke")
+        SpinnerStroke.Color = Glow
+        SpinnerStroke.Thickness = 1
+        SpinnerStroke.Parent = Spinner
+        local CrossH = Part(HaloCenter, 38, 1, Glow, 61)
+        local CrossV = Part(HaloCenter, 1, 38, Glow, 61)
+        Fade(CrossH, 0, 0.9, 0)
+        Fade(CrossV, 0, 0.9, 90)
+        for Index = 1, 10 do
+            local SpikePivot = Pivot(HaloCenter, 0, 0, 61)
+            SpikePivot.Rotation = Index * 36
+            local Spike = Part(SpikePivot, 1, 5, Glow, 61)
+            Spike.Position = UDim2.fromOffset(0, -17)
+        end
+        local HaloDot = Part(HaloCenter, 4, 4, Color3.new(1, 1, 1), 62, Round)
+
+        --// the figure: long hair, tall flowing robe fading into light, glowing face
+        local HairBack = Part(Holder, 14, 40, Hair, 59, UDim.new(0, 6))
+        HairBack.Position = UDim2.fromOffset(0, 6)
+        Fade(HairBack, 0, 1, 90)
+        local Torso = Part(Holder, 11, 18, Ivory, 62, UDim.new(0, 5))
+        Torso.Position = UDim2.fromOffset(0, 6)
+        local Skirt = {}
+        for Index, Spec in ipairs({ { 15, 22, 22 }, { 20, 26, 38 }, { 24, 26, 54 } }) do
+            local Piece = Part(Holder, Spec[1], Spec[2], Ivory, 61 - Index, UDim.new(0, 6))
+            Piece.Position = UDim2.fromOffset(0, Spec[3])
+            Fade(Piece, 0.05 + Index * 0.1, 0.6 + Index * 0.13, 90)
+            Skirt[Index] = Piece
+        end
+        for _, Side in { -1, 1 } do
+            local Arm = Part(Holder, 3, 16, Ivory, 63, Round)
+            Arm.Position = UDim2.fromOffset(Side * 6, 9)
+            Arm.Rotation = Side * 12
+        end
+        local FaceGlow = Part(Holder, 26, 26, Glow, 60, Round)
+        FaceGlow.Position = UDim2.fromOffset(0, -8)
+        FaceGlow.BackgroundTransparency = 0.8
+        local HeadFrame = Part(Holder, 11, 13, Ivory, 64, Round)
+        HeadFrame.Position = UDim2.fromOffset(0, -8)
+        local Eyes = {}
+        for Index, Side in { -1, 1 } do
+            local Eye = Part(Holder, 3, 1, Color3.fromRGB(255, 250, 220), 65)
+            Eye.Position = UDim2.fromOffset(Side * 2, -8)
+            Eyes[Index] = Eye
+        end
+        for Index = -1, 1 do
+            local Point = Part(Holder, 2, 5, Glow, 65, Round)
+            Point.Position = UDim2.fromOffset(Index * 3, -16 - (Index == 0 and 1 or 0))
+        end
+
+        --// hanging chains with little sunbursts
+        local Chains = {}
+        for Index, Spec in ipairs({ { -18, 26 }, { -10, 36 }, { 10, 32 }, { 19, 24 } }) do
+            local Chain = { X = Spec[1], Length = Spec[2], Beads = {}, Phase = Index }
+            for Bead = 1, 7 do
+                Chain.Beads[Bead] = Part(Holder, 1.5, 1.5, Glow, 60, Round)
+            end
+            Chain.Sun = Pivot(Holder, 0, 0, 60)
+            Part(Chain.Sun, 5, 5, Glow, 60, Round)
+            for Ray = 1, 8 do
+                local RayPivot = Pivot(Chain.Sun, 0, 0, 60)
+                RayPivot.Rotation = Ray * 45
+                local Bit = Part(RayPivot, 1, 3, Glow, 60)
+                Bit.Position = UDim2.fromOffset(0, -5)
+            end
+            Chains[Index] = Chain
+        end
+
+        --// drifting light motes
+        local Motes = {}
+        for Index = 1, 12 do
+            Motes[Index] = { Part(Holder, 2, 2, Color3.fromRGB(255, 245, 210), 66, Round), math.random() * 6.28, math.random(20, 70), math.random() }
+        end
+
+        local Renderer = { Root = Root }
+        function Renderer.Reset() end
+
+        --// a wingbeat: strong downstroke, slow recovery
+        local function Beat(Progress)
+            if Progress < 0.4 then
+                local K = Progress / 0.4
+                return 1 - (1 - K) * (1 - K)
+            end
+            local K = (Progress - 0.4) / 0.6
+            return 1 - K * K * (3 - 2 * K)
+        end
+
+        function Renderer.Update(Now, _, State, Moving, _, X, Y)
+            local Sleeping = State == "sleep"
+            Holder.Position = UDim2.fromOffset(X, Y - 40 * Scale)
+            local Rate = State == "happy" and 1.8 or (Moving and 1.3 or 0.75)
+            for _, Wing in Wings do
+                local Down = Beat((Now * Rate + Wing.Phase) % 1)
+                local Angle = Sleeping and (Wing.Base * 0.35 + 50) or (Wing.Base + (Down * 2 - 1) * Wing.Amp)
+                Wing.Pivot.Rotation = Wing.Side * Angle
+                local Spread = Sleeping and 0.3 or (0.92 + 0.08 * Down)
+                for Index, Feather in Wing.Feathers do
+                    local Ripple = Sleeping and 0 or math.sin(Now * Rate * math.pi * 2 - Index * 0.35) * 1.5
+                    Feather.Pivot.Rotation = Wing.Side * (Feather.Fan * Spread + Ripple)
+                end
+            end
+
+            local Pulse = math.sin(Now * 1.6)
+            for _, Aura in Auras do
+                Aura[1].BackgroundTransparency = math.min(1, Aura[2] + Pulse * 0.02 + (Sleeping and 0.05 or 0))
+            end
+            Rays.Rotation = (Now * 8) % 360
+            Spinner.Size = UDim2.fromOffset(math.max(1, math.abs(math.cos(Now * 0.9)) * 28), 28)
+            HaloCenter.Rotation = math.sin(Now * 0.5) * 6
+            HaloCenter.Position = UDim2.fromOffset(0, -26 + math.sin(Now * 1.2) * 1.5)
+            HaloDot.BackgroundTransparency = 0.2 + (Pulse + 1) * 0.2
+            FaceGlow.BackgroundTransparency = 0.78 + Pulse * 0.05
+            for Index, Piece in Skirt do
+                Piece.Rotation = math.sin(Now * 1.3 + Index * 0.6) * (Index * 1.5)
+            end
+            for _, Eye in Eyes do
+                Eye.BackgroundTransparency = Sleeping and 0.7 or 0
+            end
+
+            for _, Chain in Chains do
+                local Sway = math.sin(Now * 1.4 + Chain.Phase) * 3
+                for Bead, Frame in Chain.Beads do
+                    local K = Bead / #Chain.Beads
+                    Frame.Position = UDim2.fromOffset(Chain.X + Sway * K, 4 + Chain.Length * K)
+                end
+                Chain.Sun.Position = UDim2.fromOffset(Chain.X + Sway, 8 + Chain.Length)
+                Chain.Sun.Rotation = (Now * 40 + Chain.Phase * 20) % 360
+            end
+
+            for _, Mote in Motes do
+                local Progress = (Now * 0.12 + Mote[4]) % 1
+                Mote[1].Position = UDim2.fromOffset(math.cos(Mote[2] + Now * 0.3) * Mote[3], 40 - Progress * 110)
+                Mote[1].BackgroundTransparency = Progress
+            end
         end
 
         return Renderer
@@ -16165,6 +16523,9 @@ do
 
     --// Angel: starts as a Newbie Angel, becomes a six-winged Seraphim when its Holy Power is full
     function Renderers.Angel(Container, Palette, Scale, Seraph)
+        if Seraph and Renderers.Seraph then
+            return Renderers.Seraph(Container, Palette, Scale)
+        end
         local Hair = KittyRGB(Palette.K)
         local White = Color3.new(1, 1, 1)
         local Gold = Color3.fromRGB(255, 214, 100)
@@ -16836,6 +17197,19 @@ do
         end
     end
 
+    --// back to level 1 (also resets Holy Power and the Seraphim form)
+    function Library:ResetPetLevel()
+        Pet.Data.XP = 0
+        Pet.Data.Divinity = 0
+        Pet.Data.Seraph = false
+        Pet.LastLevel = 1
+        Pet.Save()
+        if Pet.Gui then
+            Pet.BuildSprites()
+            Pet.Bubble("back to Lv 1!", 2)
+        end
+    end
+
     function Library:SetPetRoam(Roam)
         Pet.Data.Roam = Roam == true
         Pet.Save()
@@ -16927,6 +17301,7 @@ do
         })
         self:AddButton({ Text = "Feed", Func = function() Library:FeedPet() end })
         self:AddButton({ Text = "Pet", Func = function() Library:PetPet() end })
+        self:AddButton({ Text = "Reset Level", DoubleClick = true, Func = function() Library:ResetPetLevel() end })
         local Stats = self:AddLabel("...")
         local LastText = 0
         local Watch = RunService.Heartbeat:Connect(function()
