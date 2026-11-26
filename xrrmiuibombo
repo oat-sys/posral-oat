@@ -15837,6 +15837,7 @@ do
         Lines = { "meow!", "purr~", "nya~", "<3", "mrrp?", "hehe", "yay!" },
     }
     Library.Pet = Pet
+    Library.ThemesBuild = "dragon-v2 / seraph-v2"
 
     pcall(function()
         if isfile and readfile and isfile(Pet.File) then
@@ -17315,7 +17316,7 @@ do
                 if Data.Type == "Angel" then
                     Extra = Data.Seraph and "\nForm: Seraphim" or string.format("\nForm: Newbie Angel  ·  Holy Power %d%% (feed to ascend)", Data.Divinity or 0)
                 end
-                Stats:SetText(string.format("Lv %d  ·  XP %d/25  ·  Food %d%%  ·  Happy %d%%\nNext: %s%s",
+                Stats:SetText(string.format("Lv %d  ·  XP %d/25  ·  Food %d%%  ·  Happy %d%%\nNext: %s%s\n<font transparency=\"0.5\">build: dragon-v2 / seraph-v2</font>",
                     Level, (Data.XP or 0) % 25, Data.Hunger or 0, Data.Happy or 0, Next, Extra))
             end
         end)
