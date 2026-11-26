@@ -13328,6 +13328,77 @@ local SpriteRows = {
         ".WWWWWWWW.",
         ".WW.WW.WW.",
     },
+    --// More pets
+    FoxA = {
+        "..........O.O.",
+        "..........OOO.",
+        ".........OOKOO",
+        "WW.......OWWWK",
+        "OOW...OOOOOWW.",
+        ".OOOOOOOOOOO..",
+        "..OOOOWWWOOO..",
+        "...OOOOOOOO...",
+        "...K.K..K.K...",
+        "...K.K..K.K...",
+    },
+    FoxB = {
+        "..........O.O.",
+        "..........OOO.",
+        ".........OOKOO",
+        "WW.......OWWWK",
+        "OOW...OOOOOWW.",
+        ".OOOOOOOOOOO..",
+        "..OOOOWWWOOO..",
+        "...OOOOOOOO...",
+        "....K.K.K.K...",
+        "...K..K..K.K..",
+    },
+    PuppyA = {
+        "..........BB..",
+        ".........BBBB.",
+        "........DBKBBK",
+        "........DBBBP.",
+        "B......BBBB...",
+        ".BBBBBBBBBB...",
+        ".BBBBBBBBBB...",
+        "..BBBBBBBB....",
+        "..B.B..B.B....",
+        "..B.B..B.B....",
+    },
+    PuppyB = {
+        "..........BB..",
+        ".........BBBB.",
+        "........DBKBBK",
+        "........DBBBP.",
+        "B......BBBB...",
+        ".BBBBBBBBBB...",
+        ".BBBBBBBBBB...",
+        "..BBBBBBBB....",
+        "...B.B.B.B....",
+        "..B...B..B.B..",
+    },
+    SlimeA = {
+        "....GGGG....",
+        "..GGGGGGGG..",
+        ".GGLLGGGGGG.",
+        ".GLLGGGGGGG.",
+        "GGGKGGGGKGGG",
+        "GGGKGGGGKGGG",
+        "GGPGGGGGGPGG",
+        "GGGGGGGGGGGG",
+        ".GGGGGGGGGG.",
+    },
+    SlimeB = {
+        "............",
+        "....GGGG....",
+        ".GGGGGGGGGG.",
+        "GGLLGGGGGGGG",
+        "GLLKGGGGKGGG",
+        "GGGKGGGGKGGG",
+        "GGPGGGGGGPGG",
+        "GGGGGGGGGGGG",
+        "GGGGGGGGGGGG",
+    },
     --// Pixel pet
     PetSit = {
         "K.......K..",
@@ -15742,14 +15813,27 @@ do
                 Body = "K", Eye = "W", Extra = { P = {255, 150, 200} }, HatX = 0.38, HatY = 4 },
             Bunny = { Idle = { "BunnyA", "BunnyBlink" }, Move = { "BunnyA", "BunnyB" }, Sleep = nil, Hop = true, SideView = true,
                 Body = "W", Eye = "K", Extra = { P = {255, 160, 200} }, HatX = 0.62, HatY = 2 },
-            Dragon = { Fly = true, SideView = true, Idle = { "DragonFlyA", "DragonFlyB" }, Move = { "DragonFlyA", "DragonFlyB" }, Sleep = "DragonSleep",
-                Body = "K", Eye = "E", Wing = "W", Belly = "B", HatX = 0.84, HatY = 5 },
-            Angel = { Fly = true, Idle = { "AngelA", "AngelB" }, Move = { "AngelA", "AngelB" }, Sleep = "AngelSleep",
-                Body = "K", Eye = "E", Extra = { W = {235, 245, 255}, H = {255, 220, 90}, P = {255, 160, 200} }, HatX = 0.5, HatY = 10 },
+            --// Dragon and Angel are drawn with smooth shapes (see Renderers below), not pixel sprites
+            Dragon = { Fly = true, Custom = "Dragon", Body = "K", Speed = 1.25 },
+            Angel = { Fly = true, Custom = "Angel", Body = "K" },
             Ghost = { Fly = true, Idle = { "GhostA", "GhostB" }, Move = { "GhostA", "GhostB" }, Sleep = "GhostSleep",
                 Body = "W", Eye = "K", Extra = { P = {255, 160, 200} }, HatX = 0.5, HatY = 4 },
+            Fox = { Idle = { "FoxA", "FoxA" }, Move = { "FoxA", "FoxB" }, Sleep = nil, SideView = true, MovePx = 3,
+                Body = "O", Extra = { W = {255, 250, 245}, K = {35, 25, 25} }, HatX = 0.78, HatY = 2 },
+            Puppy = { Idle = { "PuppyA", "PuppyA" }, Move = { "PuppyA", "PuppyB" }, Sleep = nil, SideView = true, MovePx = 3,
+                Body = "B", Dark = "D", Extra = { K = {35, 25, 25}, P = {255, 120, 150} }, HatX = 0.78, HatY = 2 },
+            Penguin = { Idle = { "PenguinA", "PenguinB" }, Move = { "PenguinA", "PenguinB" }, Sleep = nil, MovePx = 3,
+                Body = "K", Extra = { W = {245, 248, 255}, O = {255, 150, 40}, R = {220, 40, 50} }, HatX = 0.5, HatY = 6 },
+            Frog = { Idle = { "FrogA", "FrogA" }, Move = { "FrogA", "FrogB" }, Sleep = nil, Hop = true, MovePx = 3,
+                Body = "G", Light = "L", Extra = { W = {255, 255, 255}, K = {20, 20, 20}, R = {200, 60, 70} }, HatX = 0.5, HatY = 4 },
+            Bat = { Fly = true, Idle = { "BatA", "BatB" }, Move = { "BatA", "BatB" }, Sleep = nil,
+                Body = "K", Extra = { R = {255, 70, 70} }, HatX = 0.5, HatY = 4 },
+            Slime = { Idle = { "SlimeA", "SlimeB" }, Move = { "SlimeA", "SlimeB" }, Sleep = nil, Hop = true, MovePx = 3,
+                Body = "G", Light = "L", Extra = { K = {20, 20, 30}, P = {255, 150, 190} }, HatX = 0.5, HatY = 6 },
+            Robot = { Idle = { "RobotA", "RobotA" }, Move = { "RobotA", "RobotB" }, Sleep = nil, MovePx = 3,
+                Body = "S", Dark = "D", Extra = { R = {255, 40, 80}, B = {0, 255, 200} }, HatX = 0.5, HatY = 8 },
         },
-        TypeOrder = { "Cat", "Dragon", "Angel", "Bunny", "Ghost" },
+        TypeOrder = { "Cat", "Dragon", "Angel", "Bunny", "Ghost", "Fox", "Puppy", "Penguin", "Frog", "Bat", "Slime", "Robot" },
         Lines = { "meow!", "purr~", "nya~", "<3", "mrrp?", "hehe", "yay!" },
     }
     Library.Pet = Pet
@@ -15794,7 +15878,15 @@ do
         end
         Palette[Def.Body] = Body
         local Bright = (0.299 * Body[1] + 0.587 * Body[2] + 0.114 * Body[3]) / 255 > 0.6
-        Palette[Def.Eye] = Bright and {40, 30, 50} or {255, 255, 255}
+        if Def.Eye then
+            Palette[Def.Eye] = Bright and {40, 30, 50} or {255, 255, 255}
+        end
+        if Def.Dark then
+            Palette[Def.Dark] = { math.floor(Body[1] * 0.65), math.floor(Body[2] * 0.65), math.floor(Body[3] * 0.65) }
+        end
+        if Def.Light then
+            Palette[Def.Light] = { math.floor(Body[1] * 0.55 + 255 * 0.45), math.floor(Body[2] * 0.55 + 255 * 0.45), math.floor(Body[3] * 0.55 + 255 * 0.45) }
+        end
         if Def.Wing then
             Palette[Def.Wing] = { math.floor(Body[1] * 0.6), math.floor(Body[2] * 0.6), math.floor(Body[3] * 0.6) }
         end
@@ -15815,6 +15907,7 @@ do
             Pet.Gui:Destroy()
             Pet.Gui = nil
         end
+        Pet.CustomObj = nil
     end
 
     function Pet.Bubble(Text, Duration)
@@ -15823,6 +15916,410 @@ do
             Pet.BubbleLabel.Visible = true
             Pet.BubbleUntil = os.clock() + (Duration or 1.6)
         end
+    end
+
+    --// ===== Smooth (non-pixel) pets ===== \\--
+    local Renderers = {}
+    Pet.Renderers = Renderers
+    local Round = UDim.new(1, 0)
+
+    local function Part(Parent, Width, Height, Color, ZIndex, Radius)
+        local Frame = Instance.new("Frame")
+        Frame.AnchorPoint = Vector2.new(0.5, 0.5)
+        Frame.Size = UDim2.fromOffset(Width, Height)
+        Frame.BackgroundColor3 = Color
+        Frame.BorderSizePixel = 0
+        Frame.ZIndex = ZIndex
+        Frame.Parent = Parent
+        if Radius then
+            local Corner = Instance.new("UICorner")
+            Corner.CornerRadius = Radius
+            Corner.Parent = Frame
+        end
+        return Frame
+    end
+
+    --// a zero-size frame used as a rotation point (children rotate around it)
+    local function Pivot(Parent, X, Y, ZIndex)
+        local Frame = Instance.new("Frame")
+        Frame.BackgroundTransparency = 1
+        Frame.Size = UDim2.fromOffset(0, 0)
+        Frame.Position = UDim2.fromOffset(X, Y)
+        Frame.ZIndex = ZIndex
+        Frame.Parent = Parent
+        return Frame
+    end
+
+    --// Chinese-style serpent dragon: a long body that follows the head's path and ripples like a snake
+    function Renderers.Dragon(Container, Palette, Scale)
+        local Body = KittyRGB(Palette.K)
+        local Black = Color3.new(0, 0, 0)
+        local Dark = Body:Lerp(Black, 0.4)
+        local Belly = Body:Lerp(Color3.fromRGB(255, 225, 150), 0.65)
+        local Mane = Color3.fromRGB(255, 110, 40):Lerp(Body, 0.2)
+        local Gold = Color3.fromRGB(255, 210, 90)
+
+        local Root = Instance.new("Frame")
+        Root.BackgroundTransparency = 1
+        Root.Size = UDim2.fromScale(1, 1)
+        Root.ZIndex = 51
+        Root.Parent = Container
+
+        --// body segments: scale-ish circles with a belly stripe and a spiky fin on top
+        local Count = 18
+        local Spacing = 6.5 * Scale
+        local Segments = {}
+        for Index = 1, Count do
+            local Size = math.max(4, 17 - Index * 0.75) * Scale
+            local Z = 52 + (Count - Index) * 3
+            local Main = Part(Root, Size, Size, Body, Z + 1, Round)
+            local Stroke = Instance.new("UIStroke")
+            Stroke.Color = Dark
+            Stroke.Parent = Main
+            local Shade = Instance.new("UIGradient")
+            Shade.Rotation = 90
+            Shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 200, 200))
+            Shade.Parent = Main
+            local BellyDot = Part(Root, Size * 0.5, Size * 0.5, Belly, Z + 2, Round)
+            local Fin = Part(Root, Size * 0.5, Size * 0.5, Mane, Z, UDim.new(0, 1))
+            Segments[Index] = { Main = Main, Belly = BellyDot, Fin = Fin, Size = Size }
+        end
+
+        --// little claws on two body segments
+        local Legs = {}
+        for _, SegIndex in { 4, 11 } do
+            for _, Side in { -1, 1 } do
+                local Claw = Part(Root, 3 * Scale, 9 * Scale, Dark, 52 + (Count - SegIndex) * 3, Round)
+                table.insert(Legs, { Claw = Claw, Seg = SegIndex, Side = Side })
+            end
+        end
+
+        --// flame-like tail fins
+        local TailFins = { Part(Root, 6 * Scale, 15 * Scale, Mane, 51, Round), Part(Root, 6 * Scale, 15 * Scale, Mane, 51, Round) }
+
+        --// the glowing pearl it chases
+        local Pearl = Part(Root, 10 * Scale, 10 * Scale, Color3.new(1, 1, 1), 130, Round)
+        local PearlGradient = Instance.new("UIGradient")
+        PearlGradient.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 220, 255))
+        PearlGradient.Parent = Pearl
+        local PearlGlow = Part(Root, 20 * Scale, 20 * Scale, Color3.fromRGB(150, 230, 255), 129, Round)
+        PearlGlow.BackgroundTransparency = 0.8
+
+        --// heads (one facing each way)
+        local function BuildHead(Sign)
+            local Holder = Pivot(Root, 0, 0, 140)
+            local Scaler = Instance.new("UIScale")
+            Scaler.Scale = Scale
+            Scaler.Parent = Holder
+            local Head = { Holder = Holder, Mane = {}, Whiskers = {} }
+            for Index = 1, 4 do
+                local Flame = Part(Holder, 7, 13, Mane, 141, Round)
+                Flame.Position = UDim2.fromOffset(-12 * Sign - Index * 2 * Sign, -6 + Index * 4)
+                Flame.Rotation = Sign * (-30 + Index * 15)
+                Head.Mane[Index] = Flame
+            end
+            local HornA = Part(Holder, 3, 15, Gold, 142, Round)
+            HornA.Position = UDim2.fromOffset(-6 * Sign, -12)
+            HornA.Rotation = Sign * -35
+            local HornB = Part(Holder, 3, 13, Gold, 142, Round)
+            HornB.Position = UDim2.fromOffset(-10 * Sign, -9)
+            HornB.Rotation = Sign * -60
+            local Skull = Part(Holder, 22, 17, Body, 143, UDim.new(0, 8))
+            local SkullStroke = Instance.new("UIStroke")
+            SkullStroke.Color = Dark
+            SkullStroke.Parent = Skull
+            local Snout = Part(Holder, 15, 10, Body:Lerp(Belly, 0.35), 144, UDim.new(0, 4))
+            Snout.Position = UDim2.fromOffset(11 * Sign, 3)
+            local Jaw = Part(Holder, 12, 5, Belly, 144, UDim.new(0, 2))
+            Jaw.Position = UDim2.fromOffset(9 * Sign, 9)
+            local Nostril = Part(Holder, 2, 2, Dark, 145)
+            Nostril.Position = UDim2.fromOffset(16 * Sign, 0)
+            Head.Eye = Part(Holder, 6, 6, Color3.new(1, 1, 1), 145, Round)
+            Head.Eye.Position = UDim2.fromOffset(3 * Sign, -3)
+            Head.Pupil = Part(Holder, 2, 4, Color3.fromRGB(20, 10, 10), 146, UDim.new(0, 1))
+            Head.Pupil.Position = UDim2.fromOffset(4 * Sign, -3)
+            local Brow = Part(Holder, 8, 2, Gold, 146, UDim.new(0, 1))
+            Brow.Position = UDim2.fromOffset(2 * Sign, -8)
+            Brow.Rotation = Sign * -15
+            for Index = 1, 2 do
+                local WhiskerPivot = Pivot(Holder, 16 * Sign, 4, 147)
+                local Whisker = Part(WhiskerPivot, 22, 2, Gold, 147, Round)
+                Whisker.Position = UDim2.fromOffset(11 * Sign, 0)
+                Head.Whiskers[Index] = WhiskerPivot
+            end
+            return Head
+        end
+        local Heads = { [1] = BuildHead(1), [-1] = BuildHead(-1) }
+
+        local History = {}
+        local Renderer = { Root = Root }
+        function Renderer.Reset()
+            table.clear(History)
+        end
+
+        function Renderer.Update(Now, _, State, Moving, FacingLeft, X, Y)
+            local Sign = FacingLeft and -1 or 1
+            local Sleeping = State == "sleep"
+            local HeadPos = Vector2.new(X, Y - 18 * Scale)
+            if not Moving and not Sleeping then
+                --// idle: glide in a lazy figure-8 so the long body trails behind
+                HeadPos += Vector2.new(math.sin(Now * 0.9) * 30 * Scale, math.sin(Now * 1.8) * 10 * Scale)
+            end
+            if not History[1] or (HeadPos - History[1]).Magnitude > 0.6 then
+                table.insert(History, 1, HeadPos)
+                if #History > 700 then
+                    table.remove(History)
+                end
+            end
+            --// face the way the head is actually travelling
+            local Velocity = HeadPos - (History[4] or HeadPos)
+            if math.abs(Velocity.X) > 0.4 then
+                Sign = Velocity.X < 0 and -1 or 1
+            end
+
+            --// walk back along the path the head took and place each segment on it
+            local Points = History
+            local Walked, Cursor = 0, 1
+            local Previous = HeadPos
+            local Amp = (Sleeping and 0.5 or (Moving and 3.5 or 2)) * Scale
+            for Index, Seg in Segments do
+                local Target = Index * Spacing
+                while Cursor < #Points and Walked + (Points[Cursor + 1] - Points[Cursor]).Magnitude < Target do
+                    Walked += (Points[Cursor + 1] - Points[Cursor]).Magnitude
+                    Cursor += 1
+                end
+                local Spot
+                if Cursor < #Points then
+                    local A, B = Points[Cursor], Points[Cursor + 1]
+                    local Length = (B - A).Magnitude
+                    Spot = A:Lerp(B, Length > 0 and (Target - Walked) / Length or 0)
+                else
+                    --// not enough path yet: trail straight out behind
+                    Spot = Points[#Points] + Vector2.new(-Sign * (Target - Walked), 0)
+                end
+
+                local Tangent = Previous - Spot
+                if Tangent.Magnitude < 0.01 then
+                    Tangent = Vector2.new(Sign, 0)
+                end
+                Tangent = Tangent.Unit
+                local Normal = Vector2.new(-Tangent.Y, Tangent.X)
+                if Normal.Y > 0 then
+                    Normal = -Normal
+                end
+                Spot += Normal * math.sin(Now * 5 - Index * 0.7) * Amp * math.min(1, Index / 4)
+                Previous = Spot
+                Seg.Spot, Seg.Normal, Seg.Tangent = Spot, Normal, Tangent
+
+                Seg.Main.Position = UDim2.fromOffset(Spot.X, Spot.Y)
+                local FinSpot = Spot + Normal * (Seg.Size * 0.48)
+                Seg.Fin.Position = UDim2.fromOffset(FinSpot.X, FinSpot.Y)
+                Seg.Fin.Rotation = 45 + math.deg(math.atan2(Tangent.Y, Tangent.X))
+                local BellySpot = Spot - Normal * (Seg.Size * 0.18)
+                Seg.Belly.Position = UDim2.fromOffset(BellySpot.X, BellySpot.Y)
+            end
+
+            for _, Leg in Legs do
+                local Seg = Segments[Leg.Seg]
+                local Spot = Seg.Spot - Seg.Normal * (Seg.Size * 0.6) + Seg.Tangent * (Leg.Side * 3 * Scale)
+                Leg.Claw.Position = UDim2.fromOffset(Spot.X, Spot.Y)
+                Leg.Claw.Rotation = (Moving and math.sin(Now * 9 + Leg.Seg + Leg.Side) * 30 or 12 * Leg.Side)
+            end
+
+            local Last = Segments[Count]
+            local TailAngle = math.deg(math.atan2(Last.Tangent.Y, Last.Tangent.X))
+            for Index, Fin in TailFins do
+                local Spread = (Index == 1 and 1 or -1) * (40 + math.sin(Now * 6) * 15)
+                local Spot = Last.Spot - Last.Tangent * (6 * Scale)
+                Fin.Position = UDim2.fromOffset(Spot.X, Spot.Y)
+                Fin.Rotation = TailAngle + 90 + Spread
+            end
+
+            --// head: face the right way, tilt with the climb, whiskers sway, mane flickers
+            local Head = Heads[Sign]
+            Heads[Sign].Holder.Visible = true
+            Heads[-Sign].Holder.Visible = false
+            Head.Holder.Position = UDim2.fromOffset(HeadPos.X, HeadPos.Y)
+            local Older = History[math.min(#History, 8)] or HeadPos
+            Head.Holder.Rotation = math.clamp((HeadPos.Y - Older.Y) * 2, -25, 25) * Sign
+            for Index, Whisker in Head.Whiskers do
+                local Base = Index == 1 and 15 or 50
+                Whisker.Rotation = Sign * (Base + math.sin(Now * 3 + Index) * (Sleeping and 4 or 14))
+            end
+            for Index, Flame in Head.Mane do
+                Flame.Size = UDim2.fromOffset(7, 13 + math.sin(Now * 12 + Index) * 3)
+            end
+            Head.Eye.Size = Sleeping and UDim2.fromOffset(6, 2) or UDim2.fromOffset(6, 6)
+            Head.Pupil.Visible = not Sleeping
+
+            local PearlSpot = Sleeping and (HeadPos + Vector2.new(Sign * 26 * Scale, 8 * Scale))
+                or (HeadPos + Vector2.new(Sign * 34 * Scale, -6 * Scale + math.sin(Now * 2) * 6))
+            Pearl.Position = UDim2.fromOffset(PearlSpot.X, PearlSpot.Y)
+            PearlGlow.Position = Pearl.Position
+            PearlGlow.BackgroundTransparency = 0.75 + math.sin(Now * 3) * 0.1
+            PearlGradient.Rotation = (Now * 120) % 360
+        end
+
+        return Renderer
+    end
+
+    --// Angel: starts as a Newbie Angel, becomes a six-winged Seraphim when its Holy Power is full
+    function Renderers.Angel(Container, Palette, Scale, Seraph)
+        local Hair = KittyRGB(Palette.K)
+        local White = Color3.new(1, 1, 1)
+        local Gold = Color3.fromRGB(255, 214, 100)
+        local Robe = Seraph and Color3.fromRGB(255, 252, 240) or Hair:Lerp(White, 0.65)
+        local Skin = Color3.fromRGB(255, 226, 206)
+        local Tip = Seraph and Gold or Color3.fromRGB(200, 225, 255)
+
+        local Root = Instance.new("Frame")
+        Root.BackgroundTransparency = 1
+        Root.Size = UDim2.fromScale(1, 1)
+        Root.ZIndex = 51
+        Root.Parent = Container
+
+        local Holder = Pivot(Root, 0, 0, 52)
+        local Scaler = Instance.new("UIScale")
+        Scaler.Scale = Scale
+        Scaler.Parent = Holder
+
+        --// wings: every feather sits on its own pivot at the shoulder so it can fan and ripple
+        local Wings = {}
+        local function MakeWing(Side, Base, Length, Count, Z, Amp, Phase)
+            local Shoulder = Pivot(Holder, Side * 5, -2, Z)
+            local Feathers = {}
+            for Index = 1, Count do
+                local FeatherPivot = Pivot(Shoulder, 0, 0, Z)
+                local FeatherLength = Length * (1 - (Index - 1) * 0.13)
+                local Feather = Part(FeatherPivot, FeatherLength, math.max(4, 9 - Index), White, Z + (Count - Index), Round)
+                Feather.Position = UDim2.fromOffset(Side * FeatherLength / 2, 0)
+                local Gradient = Instance.new("UIGradient")
+                Gradient.Color = ColorSequence.new(White, Tip)
+                Gradient.Rotation = Side == 1 and 0 or 180
+                Gradient.Parent = Feather
+                Feathers[Index] = { Pivot = FeatherPivot, Fan = (Index - 1) * 14 }
+            end
+            table.insert(Wings, { Pivot = Shoulder, Side = Side, Base = Base, Amp = Amp, Phase = Phase, Feathers = Feathers })
+        end
+        for _, Side in { -1, 1 } do
+            if Seraph then
+                MakeWing(Side, 55, 26, 4, 53, 0.45, 0.5)   --// lower pair
+                MakeWing(Side, -5, 38, 5, 54, 1, 0)        --// big middle pair
+                MakeWing(Side, -72, 24, 4, 63, 0.35, 0.25) --// upper pair, sweeping up in front
+            else
+                MakeWing(Side, -15, 19, 3, 53, 1, 0)
+            end
+        end
+
+        --// halo (and for the Seraphim: a big glowing ring with turning light rays)
+        local Halo = Part(Holder, Seraph and 22 or 16, Seraph and 7 or 5, Gold, 62, Round)
+        Halo.BackgroundTransparency = 1
+        local HaloStroke = Instance.new("UIStroke")
+        HaloStroke.Color = Gold
+        HaloStroke.Thickness = 2
+        HaloStroke.Parent = Halo
+        local Glow, Rays, BigRing, Motes
+        if Seraph then
+            Glow = Part(Holder, 60, 60, Gold, 52, Round)
+            Glow.Position = UDim2.fromOffset(0, -8)
+            Glow.BackgroundTransparency = 0.85
+            Rays = Pivot(Holder, 0, -10, 52)
+            for Index = 1, 12 do
+                local RayPivot = Pivot(Rays, 0, 0, 52)
+                RayPivot.Rotation = Index * 30
+                local Ray = Part(RayPivot, 2, 14, Gold, 52, Round)
+                Ray.Position = UDim2.fromOffset(0, -27)
+                Ray.BackgroundTransparency = 0.3
+            end
+            BigRing = Part(Holder, 34, 34, Gold, 53, Round)
+            BigRing.Position = UDim2.fromOffset(0, -10)
+            BigRing.BackgroundTransparency = 1
+            local RingStroke = Instance.new("UIStroke")
+            RingStroke.Color = Gold
+            RingStroke.Thickness = 2
+            RingStroke.Parent = BigRing
+            Motes = {}
+            for Index = 1, 6 do
+                Motes[Index] = Part(Holder, 3, 3, Color3.fromRGB(255, 240, 180), 64, Round)
+            end
+        end
+
+        --// body + head
+        local RobeFrame = Part(Holder, 16, 20, Robe, 56, UDim.new(0, 7))
+        RobeFrame.Position = UDim2.fromOffset(0, 9)
+        local RobeShade = Instance.new("UIGradient")
+        RobeShade.Rotation = 90
+        RobeShade.Color = ColorSequence.new(White, Color3.fromRGB(215, 215, 225))
+        RobeShade.Parent = RobeFrame
+        if Seraph then
+            local Trim = Part(Holder, 16, 3, Gold, 57, UDim.new(0, 1))
+            Trim.Position = UDim2.fromOffset(0, 17)
+        end
+        for _, Side in { -1, 1 } do
+            local Arm = Part(Holder, 4, 9, Skin, 57, Round)
+            Arm.Position = UDim2.fromOffset(Side * 7, 8)
+            Arm.Rotation = Side * 20
+        end
+        local HeadFrame = Part(Holder, 16, 16, Skin, 58, Round)
+        HeadFrame.Position = UDim2.fromOffset(0, -7)
+        local HairTop = Part(Holder, 18, 9, Hair, 59, UDim.new(0, 6))
+        HairTop.Position = UDim2.fromOffset(0, -12)
+        for _, Side in { -1, 1 } do
+            local HairSide = Part(Holder, 4, 10, Hair, 59, Round)
+            HairSide.Position = UDim2.fromOffset(Side * 7, -6)
+        end
+        local Eyes = {}
+        for Index, Side in { -1, 1 } do
+            local Eye = Part(Holder, 2, 3, Seraph and Gold or Color3.fromRGB(40, 30, 50), 60, UDim.new(0, 1))
+            Eye.Position = UDim2.fromOffset(Side * 3, -6)
+            Eyes[Index] = Eye
+            local Blush = Part(Holder, 3, 2, Color3.fromRGB(255, 150, 180), 60, Round)
+            Blush.Position = UDim2.fromOffset(Side * 5, -3)
+            Blush.BackgroundTransparency = 0.3
+        end
+
+        local Renderer = { Root = Root }
+        function Renderer.Reset() end
+
+        --// one wingbeat: a quick powerful downstroke, then a slower recovery upstroke
+        local function Beat(Progress)
+            if Progress < 0.35 then
+                local K = Progress / 0.35
+                return 1 - (1 - K) * (1 - K)
+            end
+            local K = (Progress - 0.35) / 0.65
+            return 1 - K * K * (3 - 2 * K)
+        end
+
+        function Renderer.Update(Now, _, State, Moving, _, X, Y)
+            local Sleeping = State == "sleep"
+            Holder.Position = UDim2.fromOffset(X, Y - 26 * Scale)
+            local Rate = State == "happy" and 3 or (Moving and 2.2 or 1.3)
+            for _, Wing in Wings do
+                local Down = Beat((Now * Rate + Wing.Phase) % 1)
+                local Angle = Sleeping and (Wing.Base * 0.3 + 45) or (Wing.Base + (-32 + 64 * Down) * Wing.Amp)
+                Wing.Pivot.Rotation = Wing.Side * Angle
+                for Index, Feather in Wing.Feathers do
+                    local Spread = Sleeping and 0.25 or (0.55 + 0.45 * Down)
+                    local Ripple = Sleeping and 0 or math.sin(Now * Rate * math.pi * 2 - Index * 0.6) * 5 * Wing.Amp
+                    Feather.Pivot.Rotation = Wing.Side * (Feather.Fan * Spread + Ripple)
+                end
+            end
+            for _, Eye in Eyes do
+                Eye.Size = Sleeping and UDim2.fromOffset(3, 1) or UDim2.fromOffset(2, 3)
+            end
+            Halo.Position = UDim2.fromOffset(0, (Seraph and -26 or -22) + math.sin(Now * 2) * 1.5)
+            if Seraph then
+                Rays.Rotation = (Now * 20) % 360
+                Glow.BackgroundTransparency = 0.82 + math.sin(Now * 2) * 0.06
+                for Index, Mote in Motes do
+                    local Angle = Now * 1.4 + Index * (math.pi * 2 / #Motes)
+                    Mote.Position = UDim2.fromOffset(math.cos(Angle) * 30, -6 + math.sin(Angle) * 14)
+                end
+            end
+        end
+
+        return Renderer
     end
 
     --// (re)builds the pet's body, level decorations and size
@@ -15834,24 +16331,44 @@ do
         local Def = Pet.Def()
         local Palette = Pet.Palette()
         local Level = Pet.Level()
+        local Growth = 1 + math.min(Level - 1, 12) * 0.04 --// grows a little with every level (max about 1.5x)
 
-        local IdleRows = SpriteRows[Def.Idle[1]]
-        Pet.Mover.Size = UDim2.fromOffset(#IdleRows[1] * 3, #IdleRows * 3)
-
-        Pet.Idle, Pet.ShowIdle = BuildAnimated(Body, Def.Idle, Palette, 3, true, 53)
-        Pet.Move, Pet.ShowMove = BuildAnimated(Body, Def.Move, Palette, Def.MovePx or 3, true, 53)
-        Pet.Sleep = Def.Sleep and BuildSprite(Body, SpriteRows[Def.Sleep], Palette, 3, false, 53) or nil
-        for _, Sprite in { Pet.Idle, Pet.Move, Pet.Sleep } do
-            Sprite.AnchorPoint = Vector2.new(0.5, 1)
-            Sprite.Position = UDim2.fromScale(0.5, 1)
+        if Pet.CustomObj then
+            Pet.CustomObj.Root:Destroy()
+            Pet.CustomObj = nil
         end
 
-        --// grows a little with every level (max about 1.5x)
-        Pet.Scale.Scale = 1 + math.min(Level - 1, 12) * 0.04
+        if Def.Custom then
+            --// smooth pets draw themselves; the Mover is just an invisible hitbox for clicks, bubble and name
+            Pet.Mover.Size = UDim2.fromOffset(40, 40)
+            Pet.Idle = Instance.new("Frame")
+            Pet.Idle.BackgroundTransparency = 1
+            Pet.Idle.Parent = Body
+            Pet.Move = Pet.Idle
+            Pet.Sleep = nil
+            Pet.ShowIdle = function() end
+            Pet.ShowMove = Pet.ShowIdle
+            Pet.CustomObj = Renderers[Def.Custom](Pet.Container(), Palette, Growth, Pet.Data.Seraph == true)
+        else
+            local IdleRows = SpriteRows[Def.Idle[1]]
+            Pet.Mover.Size = UDim2.fromOffset(#IdleRows[1] * 3, #IdleRows * 3)
+
+            Pet.Idle, Pet.ShowIdle = BuildAnimated(Body, Def.Idle, Palette, 3, true, 53)
+            Pet.Move, Pet.ShowMove = BuildAnimated(Body, Def.Move, Palette, Def.MovePx or 3, true, 53)
+            Pet.Sleep = Def.Sleep and BuildSprite(Body, SpriteRows[Def.Sleep], Palette, 3, false, 53) or nil
+            for _, Sprite in { Pet.Idle, Pet.Move, Pet.Sleep } do
+                Sprite.AnchorPoint = Vector2.new(0.5, 1)
+                Sprite.Position = UDim2.fromScale(0.5, 1)
+            end
+        end
+
+        Pet.Scale.Scale = Def.Custom and 1 or Growth
 
         --// level decorations
         Pet.Hat = nil
-        if Level >= 6 then
+        if Def.Custom then
+            --// smooth pets wear their own look (horns / halo) instead of pixel hats
+        elseif Level >= 6 then
             Pet.Hat = BuildSprite(Body, SpriteRows.Crown, { Y = {255, 210, 70}, R = {230, 50, 80}, B = {80, 170, 255} }, 2, false, 55)
         elseif Level >= 3 then
             Pet.Hat = BuildSprite(Body, SpriteRows.Bow, { P = {255, 120, 190}, W = {255, 230, 245}, D = {200, 60, 140} }, 2, false, 55)
@@ -16052,6 +16569,10 @@ do
             Pet.Y += Offset.Y
         end
         Pet.Mover.Parent = Container
+        if Pet.CustomObj then
+            Pet.CustomObj.Root.Parent = Container
+            Pet.CustomObj.Reset()
+        end
         for _, Piece in Pet.Trail do
             Piece.Bit.Parent = Container
             Piece.Bit.Visible = false
@@ -16205,6 +16726,9 @@ do
             Pet.ShowIdle(State == "sleep" and 2 or Frame, Flip)
         end
         Pet.Mover.Position = UDim2.fromOffset(math.floor(Pet.X), math.floor(Pet.Y + BobY))
+        if Pet.CustomObj then
+            Pet.CustomObj.Update(Now, DeltaTime, State, Moving, Pet.FacingLeft, Pet.X, Pet.Y + BobY)
+        end
 
         --// decorations follow the way it faces
         if Pet.Hat then
@@ -16278,6 +16802,26 @@ do
         Pet.StateUntil = os.clock() + 2.5
         Pet.Bowl.Visible = true
         Pet.Bubble("nom nom nom", 2.2)
+
+        --// angels gain Holy Power from food; at 100% they ascend into a Seraphim
+        if Pet.Data.Type == "Angel" and not Pet.Data.Seraph then
+            Pet.Data.Divinity = math.min(100, (Pet.Data.Divinity or 0) + 10)
+            if Pet.Data.Divinity >= 100 then
+                Pet.Data.Seraph = true
+                Pet.State = "happy"
+                Pet.StateUntil = os.clock() + 2.5
+                Pet.Bowl.Visible = false
+                Pet.Bubble("I ascended... I am a Seraphim now!", 3.5)
+                Pet.BurstHearts()
+                Pet.BuildSprites()
+                pcall(function()
+                    Library:Notify({ Title = "Ascension", Description = Pet.Data.Name .. " became a Seraphim!", Time = 5 })
+                end)
+            else
+                Pet.Bubble("holy power " .. Pet.Data.Divinity .. "%", 2.2)
+            end
+        end
+
         Pet.GiveXP(3)
         Pet.Save()
     end
@@ -16306,7 +16850,9 @@ do
                 Pet.BuildSprites()
                 Pet.State = "idle"
                 Pet.StateUntil = os.clock() + 1
-                Pet.Bubble(Type == "Dragon" and "RAWR!" or (Type == "Angel" and "hello~" or "hi!"), 1.6)
+                local Greetings = { Dragon = "RAWR!", Angel = Pet.Data.Seraph and "peace be with you" or "hello~",
+                    Fox = "yip!", Puppy = "woof!", Penguin = "noot?", Frog = "ribbit", Bat = "squeak!", Slime = "blorp", Robot = "BEEP BOOP" }
+                Pet.Bubble(Greetings[Type] or "hi!", 1.6)
             end
         end
     end
@@ -16390,8 +16936,12 @@ do
                 local Level = Pet.Level()
                 local Next = Level < 3 and "bow at Lv 3" or Level < 5 and "sparkles at Lv 5" or Level < 6 and "crown at Lv 6"
                     or Level < 8 and "trail at Lv 8" or Level < 10 and "aura at Lv 10" or "all unlocked!"
-                Stats:SetText(string.format("Lv %d  ·  XP %d/25  ·  Food %d%%  ·  Happy %d%%\nNext: %s",
-                    Level, (Data.XP or 0) % 25, Data.Hunger or 0, Data.Happy or 0, Next))
+                local Extra = ""
+                if Data.Type == "Angel" then
+                    Extra = Data.Seraph and "\nForm: Seraphim" or string.format("\nForm: Newbie Angel  ·  Holy Power %d%% (feed to ascend)", Data.Divinity or 0)
+                end
+                Stats:SetText(string.format("Lv %d  ·  XP %d/25  ·  Food %d%%  ·  Happy %d%%\nNext: %s%s",
+                    Level, (Data.XP or 0) % 25, Data.Hunger or 0, Data.Happy or 0, Next, Extra))
             end
         end)
         Library:GiveSignal(Watch)
