@@ -2276,9 +2276,9 @@ local SWITCH_BALL_TWEEN = TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.Easin
 
 --// Slider ball: grows when hovered or dragged, on a smooth in-out curve. It is
 --// wider than the bar in both states, so it sits proud of the track.
-local SLIDER_BAR_HEIGHT = 16
-local SLIDER_BALL_SIZE = 18
-local SLIDER_BALL_SIZE_ACTIVE = 24
+local SLIDER_BAR_HEIGHT = 8
+local SLIDER_BALL_SIZE = 16
+local SLIDER_BALL_SIZE_ACTIVE = 20
 local SLIDER_BALL_TWEEN = TweenInfo.new(0.16, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 --// Room above and below the bar for the ball to overflow into
 local SLIDER_BALL_MARGIN = math.ceil((SLIDER_BALL_SIZE_ACTIVE - SLIDER_BAR_HEIGHT) / 2)
@@ -5762,35 +5762,104 @@ do
             Parent = Label,
         })
 
+        --// Rounded square: the accent grows out from the middle, then a tick pops in
+        local function TickColor()
+            local Accent = Library.Scheme.AccentColor
+            return (0.299 * Accent.R + 0.587 * Accent.G + 0.114 * Accent.B) > 0.62 and Color3.fromRGB(25, 25, 30) or Color3.new(1, 1, 1)
+        end
+
         local Checkbox = New("Frame", {
+            AnchorPoint = Vector2.new(0, 0.5),
             BackgroundColor3 = "MainColor",
-            Size = UDim2.fromScale(1, 1),
-            SizeConstraint = Enum.SizeConstraint.RelativeYY,
+            Position = UDim2.fromScale(0, 0.5),
+            Size = UDim2.fromOffset(18, 18),
             Parent = Button,
         })
-        table.insert(
-            Library.Corners,
-            New("UICorner", {
-                CornerRadius = UDim.new(0, Library.CornerRadius / 2),
-                Parent = Checkbox,
-            })
-        )
-
+        New("UICorner", {
+            CornerRadius = UDim.new(0, 5),
+            Parent = Checkbox,
+        })
         local CheckboxStroke = New("UIStroke", {
             Color = "OutlineColor",
+            Thickness = 1.2,
             Parent = Checkbox,
         })
 
-        local CheckImage = New("ImageLabel", {
-            Image = CheckIcon and CheckIcon.Url or "",
-            ImageColor3 = "FontColor",
-            ImageRectOffset = CheckIcon and CheckIcon.ImageRectOffset or Vector2.zero,
-            ImageRectSize = CheckIcon and CheckIcon.ImageRectSize or Vector2.zero,
-            ImageTransparency = 1,
-            Position = UDim2.fromOffset(2, 2),
-            Size = UDim2.new(1, -4, 1, -4),
+        local CheckFill = New("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = "AccentColor",
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromScale(Toggle.Value and 1 or 0, Toggle.Value and 1 or 0),
             Parent = Checkbox,
         })
+        New("UICorner", {
+            CornerRadius = UDim.new(0, 5),
+            Parent = CheckFill,
+        })
+        New("UIGradient", {
+            Rotation = 90,
+            Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(195, 195, 195)),
+            Parent = CheckFill,
+        })
+
+        --// the tick is two small bars, so it needs no icon to load
+        local Tick = New("Frame", {
+            BackgroundTransparency = 1,
+            Size = UDim2.fromScale(1, 1),
+            ZIndex = Checkbox.ZIndex + 2,
+            Parent = Checkbox,
+        })
+        local TickScale = New("UIScale", {
+            Scale = Toggle.Value and 1 or 0,
+            Parent = Tick,
+        })
+        for _, Bar in { { 5.8, 10.8, 5.5, 45 }, { 10.8, 9, 10, -47 } } do
+            local Part = New("Frame", {
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                BackgroundColor3 = TickColor,
+                Position = UDim2.fromOffset(Bar[1], Bar[2]),
+                Rotation = Bar[4],
+                Size = UDim2.fromOffset(Bar[3], 2),
+                Parent = Tick,
+            })
+            New("UICorner", {
+                CornerRadius = UDim.new(1, 0),
+                Parent = Part,
+            })
+        end
+
+        --// a ring that pops out when it gets ticked
+        local Ring = New("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundTransparency = 1,
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromScale(1, 1),
+            ZIndex = Checkbox.ZIndex + 1,
+            Parent = Checkbox,
+        })
+        New("UICorner", {
+            CornerRadius = UDim.new(0, 6),
+            Parent = Ring,
+        })
+        local RingStroke = New("UIStroke", {
+            Color = "AccentColor",
+            Thickness = 2,
+            Transparency = 1,
+            Parent = Ring,
+        })
+
+        local Hovering = false
+        local LastValue = Toggle.Value
+        Button.MouseEnter:Connect(function()
+            Hovering = true
+            if not Toggle.Disabled then
+                TweenService:Create(CheckboxStroke, Library.TweenInfo, { Thickness = 2 }):Play()
+            end
+        end)
+        Button.MouseLeave:Connect(function()
+            Hovering = false
+            TweenService:Create(CheckboxStroke, Library.TweenInfo, { Thickness = 1.2 }):Play()
+        end)
 
         function Toggle:UpdateColors()
             Toggle:Display()
@@ -5801,27 +5870,39 @@ do
                 return
             end
 
-            CheckboxStroke.Transparency = Toggle.Disabled and 0.5 or 0
+            local On = Toggle.Value == true
+            CheckboxStroke.Color = On and Library.Scheme.AccentColor or Library.Scheme.OutlineColor
+            Library.Registry[CheckboxStroke].Color = On and "AccentColor" or "OutlineColor"
 
             if Toggle.Disabled then
                 Label.TextTransparency = 0.8
-                CheckImage.ImageTransparency = Toggle.Value and 0.8 or 1
-
-                Checkbox.BackgroundColor3 = Library.Scheme.BackgroundColor
-                Library.Registry[Checkbox].BackgroundColor3 = "BackgroundColor"
-
+                CheckboxStroke.Transparency = 0.6
+                CheckFill.BackgroundTransparency = 0.6
+                CheckFill.Size = On and UDim2.fromScale(1, 1) or UDim2.fromScale(0, 0)
+                TickScale.Scale = On and 0.9 or 0
+                LastValue = On
                 return
             end
 
+            CheckboxStroke.Transparency = 0
+            CheckFill.BackgroundTransparency = 0
             TweenService:Create(Label, Library.TweenInfo, {
-                TextTransparency = Toggle.Value and 0 or 0.4,
+                TextTransparency = On and 0 or 0.35,
             }):Play()
-            TweenService:Create(CheckImage, Library.TweenInfo, {
-                ImageTransparency = Toggle.Value and 0 or 1,
+            TweenService:Create(CheckFill, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                Size = On and UDim2.fromScale(1, 1) or UDim2.fromScale(0, 0),
+            }):Play()
+            TweenService:Create(TickScale, TweenInfo.new(On and 0.32 or 0.14, On and Enum.EasingStyle.Back or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Scale = On and 1 or 0,
             }):Play()
 
-            Checkbox.BackgroundColor3 = Library.Scheme.MainColor
-            Library.Registry[Checkbox].BackgroundColor3 = "MainColor"
+            if On and LastValue == false then
+                Ring.Size = UDim2.fromScale(1, 1)
+                RingStroke.Transparency = 0.25
+                TweenService:Create(Ring, TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = UDim2.new(1, 12, 1, 12) }):Play()
+                TweenService:Create(RingStroke, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1 }):Play()
+            end
+            LastValue = On
         end
 
         function Toggle:OnChanged(Func)
@@ -6025,9 +6106,19 @@ do
             Parent = Label,
         })
 
+        --// Pill switch: the track fills with the accent and glows, the knob squishes as it slides
+        local KNOB = SWITCH_TRACK_HEIGHT - 6
+        local KnobOff = UDim2.new(0, 3 + KNOB / 2, 0.5, 0)
+        local KnobOn = UDim2.new(1, -(3 + KNOB / 2), 0.5, 0)
+
+        local function KnobOnColor()
+            local Accent = Library.Scheme.AccentColor
+            return (0.299 * Accent.R + 0.587 * Accent.G + 0.114 * Accent.B) > 0.62 and Color3.fromRGB(30, 30, 35) or Color3.new(1, 1, 1)
+        end
+
         local Switch = New("Frame", {
             AnchorPoint = Vector2.new(1, 0.5),
-            BackgroundColor3 = "FontColor",
+            BackgroundColor3 = "MainColor",
             Position = UDim2.new(1, 0, 0.5, 0),
             Size = UDim2.fromOffset(SWITCH_WIDTH, SWITCH_TRACK_HEIGHT),
             Parent = Button,
@@ -6036,62 +6127,66 @@ do
             CornerRadius = UDim.new(1, 0),
             Parent = Switch,
         })
-        New("UIPadding", {
-            PaddingBottom = UDim.new(0, 2),
-            PaddingLeft = UDim.new(0, 2),
-            PaddingRight = UDim.new(0, 2),
-            PaddingTop = UDim.new(0, 2),
-            Parent = Switch,
-        })
         local SwitchStroke = New("UIStroke", {
             Color = "OutlineColor",
-            Transparency = 1,
+            Thickness = 1.2,
             Parent = Switch,
         })
 
-        --// The off track is a grey ramp rather than a flat fill. The gradient
-        --// multiplies the track colour, so these factors land on #505050 -> #8A8A8A
-        --// against a white FontColor, and follow the theme otherwise.
-        local SwitchGradient = New("UIGradient", {
-            Color = ColorSequence.new(SWITCH_OFF_GRADIENT_FROM, SWITCH_OFF_GRADIENT_TO),
-            Parent = Switch,
-        })
-
-        --// Sits under the ball, so it has to be a sibling rather than a child
-        local BallHolder = New("Frame", {
-            BackgroundTransparency = 1,
+        local SwitchFill = New("Frame", {
+            BackgroundColor3 = "AccentColor",
+            BackgroundTransparency = Toggle.Value and 0 or 1,
             Size = UDim2.fromScale(1, 1),
             Parent = Switch,
         })
+        New("UICorner", {
+            CornerRadius = UDim.new(1, 0),
+            Parent = SwitchFill,
+        })
+        New("UIGradient", {
+            Color = ColorSequence.new(Color3.fromRGB(185, 185, 185), Color3.new(1, 1, 1)),
+            Parent = SwitchFill,
+        })
 
-        local BallShadow = New("Frame", {
+        local KnobShadow = New("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             BackgroundColor3 = "DarkColor",
             BackgroundTransparency = 0.6,
-            Position = UDim2.new(0, 0, 0.5, 1),
-            Size = UDim2.fromScale(1, 1),
-            SizeConstraint = Enum.SizeConstraint.RelativeYY,
-            ZIndex = 1,
-            Parent = BallHolder,
+            Position = (Toggle.Value and KnobOn or KnobOff) + UDim2.fromOffset(0, 1),
+            Size = UDim2.fromOffset(KNOB, KNOB),
+            ZIndex = Switch.ZIndex + 1,
+            Parent = Switch,
         })
         New("UICorner", {
             CornerRadius = UDim.new(1, 0),
-            Parent = BallShadow,
+            Parent = KnobShadow,
         })
 
-        local Ball = New("Frame", {
+        local Knob = New("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
-            BackgroundColor3 = "FontColor",
-            Position = UDim2.fromScale(0, 0.5),
-            Size = UDim2.fromScale(1, 1),
-            SizeConstraint = Enum.SizeConstraint.RelativeYY,
-            ZIndex = 2,
-            Parent = BallHolder,
+            BackgroundColor3 = function()
+                return Toggle.Value and KnobOnColor() or Library.Scheme.FontColor
+            end,
+            Position = Toggle.Value and KnobOn or KnobOff,
+            Size = UDim2.fromOffset(KNOB, KNOB),
+            ZIndex = Switch.ZIndex + 2,
+            Parent = Switch,
         })
         New("UICorner", {
             CornerRadius = UDim.new(1, 0),
-            Parent = Ball,
+            Parent = Knob,
         })
+
+        Button.MouseEnter:Connect(function()
+            if not Toggle.Disabled then
+                TweenService:Create(Knob, Library.TweenInfo, { Size = UDim2.fromOffset(KNOB + 2, KNOB + 2) }):Play()
+            end
+        end)
+        Button.MouseLeave:Connect(function()
+            TweenService:Create(Knob, Library.TweenInfo, { Size = UDim2.fromOffset(KNOB, KNOB) }):Play()
+        end)
+
+        local LastValue = Toggle.Value
 
         function Toggle:UpdateColors()
             Toggle:Display()
@@ -6102,52 +6197,53 @@ do
                 return
             end
 
-            --// The ball is anchored at its centre, so it travels between the two
-            --// insets rather than 0 and 1
-            local BallRadius = (SWITCH_TRACK_HEIGHT - 4) / 2
-            local Offset = Toggle.Value and UDim2.new(1, -BallRadius, 0.5, 0) or UDim2.new(0, BallRadius, 0.5, 0)
+            local On = Toggle.Value == true
+            local Target = On and KnobOn or KnobOff
 
-            Switch.BackgroundTransparency = Toggle.Disabled and 0.6 or 0
-            SwitchStroke.Transparency = Toggle.Value and 1 or 0.8
-
-            --// On reads as the accent, off as the grey ramp over the track colour
-            Switch.BackgroundColor3 = Toggle.Value and Library.Scheme.AccentColor or Library.Scheme.FontColor
-            Library.Registry[Switch].BackgroundColor3 = Toggle.Value and "AccentColor" or "FontColor"
-
-            SwitchStroke.Color = Library.Scheme.OutlineColor
-            Library.Registry[SwitchStroke].Color = "OutlineColor"
-
-            SwitchGradient.Color = Toggle.Value
-                and ColorSequence.new(SWITCH_ON_GRADIENT_FROM, SWITCH_ON_GRADIENT_TO)
-                or ColorSequence.new(SWITCH_OFF_GRADIENT_FROM, SWITCH_OFF_GRADIENT_TO)
-
-            Ball.BackgroundColor3 = Library.Scheme.FontColor
-            Library.Registry[Ball].BackgroundColor3 = "FontColor"
-
-            BallShadow.BackgroundTransparency = Toggle.Disabled and 1 or 0.6
+            SwitchStroke.Color = On and Library.Scheme.AccentColor or Library.Scheme.OutlineColor
+            Library.Registry[SwitchStroke].Color = On and "AccentColor" or "OutlineColor"
+            Knob.BackgroundColor3 = On and KnobOnColor() or Library.Scheme.FontColor
 
             if Toggle.Disabled then
                 Label.TextTransparency = 0.8
-                Ball.Position = Offset
-                BallShadow.Position = Offset + UDim2.fromOffset(0, 1)
-
-                Ball.BackgroundColor3 = Library:GetDarkerColor(Library.Scheme.FontColor)
-                Library.Registry[Ball].BackgroundColor3 = function()
-                    return Library:GetDarkerColor(Library.Scheme.FontColor)
-                end
-
+                SwitchStroke.Transparency = 0.6
+                SwitchFill.BackgroundTransparency = On and 0.6 or 1
+                Knob.BackgroundTransparency = 0.5
+                KnobShadow.BackgroundTransparency = 1
+                Knob.Position = Target
+                KnobShadow.Position = Target + UDim2.fromOffset(0, 1)
+                LastValue = On
                 return
             end
 
+            SwitchStroke.Transparency = On and 0.35 or 0
+            Knob.BackgroundTransparency = On and 0 or 0.3
+            KnobShadow.BackgroundTransparency = 0.6
+
             TweenService:Create(Label, Library.TweenInfo, {
-                TextTransparency = Toggle.Value and 0 or 0.4,
+                TextTransparency = On and 0 or 0.35,
             }):Play()
-            TweenService:Create(Ball, SWITCH_BALL_TWEEN, {
-                Position = Offset,
+            TweenService:Create(SwitchFill, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                BackgroundTransparency = On and 0 or 1,
             }):Play()
-            TweenService:Create(BallShadow, SWITCH_BALL_TWEEN, {
-                Position = Offset + UDim2.fromOffset(0, 1),
-            }):Play()
+
+            local Move = TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+            TweenService:Create(Knob, Move, { Position = Target }):Play()
+            TweenService:Create(KnobShadow, Move, { Position = Target + UDim2.fromOffset(0, 1) }):Play()
+
+            --// squish while it travels, then settle back round
+            if On ~= LastValue then
+                local Stretch = TweenService:Create(Knob, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                    Size = UDim2.fromOffset(KNOB + 7, KNOB - 2),
+                })
+                Stretch.Completed:Connect(function()
+                    TweenService:Create(Knob, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                        Size = UDim2.fromOffset(KNOB, KNOB),
+                    }):Play()
+                end)
+                Stretch:Play()
+            end
+            LastValue = On
         end
 
         function Toggle:OnChanged(Func)
@@ -6588,8 +6684,7 @@ do
         local Bar = New("TextButton", {
             Active = not Slider.Disabled,
             AnchorPoint = Vector2.new(0, 1),
-            --// Same grey material as the switch track, rather than near black
-            BackgroundColor3 = Info.Compact and "MainColor" or "FontColor",
+            BackgroundColor3 = "MainColor",
             Position = Info.Compact and UDim2.fromScale(0, 1)
                 or UDim2.new(0, 0, 1, -SLIDER_BALL_MARGIN),
             Size = UDim2.new(1, 0, 0, Info.Compact and 15 or SLIDER_BAR_HEIGHT),
@@ -6602,26 +6697,33 @@ do
             Parent = Bar,
         })
 
-        if not Info.Compact then
-            New("UIGradient", {
-                Color = ColorSequence.new(SLIDER_TRACK_GRADIENT_FROM, SLIDER_TRACK_GRADIENT_TO),
-                Parent = Bar,
-            })
-        end
 
         --// Compact keeps the value inside the bar; otherwise it sits top right
         local DisplayLabel = New("TextLabel", {
-            AnchorPoint = Info.Compact and Vector2.new(0, 0) or Vector2.new(1, 0),
-            BackgroundTransparency = 1,
-            Position = Info.Compact and UDim2.fromScale(0, 0) or UDim2.fromScale(1, 0),
-            Size = Info.Compact and UDim2.fromScale(1, 1) or UDim2.new(0, 70, 1, 0),
+            AnchorPoint = Info.Compact and Vector2.new(0, 0) or Vector2.new(1, 0.5),
+            AutomaticSize = Info.Compact and Enum.AutomaticSize.None or Enum.AutomaticSize.X,
+            BackgroundColor3 = "AccentColor",
+            BackgroundTransparency = Info.Compact and 1 or 0.82,
+            Position = Info.Compact and UDim2.fromScale(0, 0) or UDim2.fromScale(1, 0.5),
+            Size = Info.Compact and UDim2.fromScale(1, 1) or UDim2.new(0, 0, 0, 16),
             Text = "",
-            TextSize = 14,
-            TextTransparency = Info.Compact and 0 or 0.4,
-            TextXAlignment = Info.Compact and Enum.TextXAlignment.Center or Enum.TextXAlignment.Right,
+            TextColor3 = Info.Compact and "FontColor" or "AccentColor",
+            TextSize = Info.Compact and 14 or 12,
+            TextXAlignment = Enum.TextXAlignment.Center,
             ZIndex = Bar.ZIndex + 3,
             Parent = Info.Compact and Bar or TopRow,
         })
+        if not Info.Compact then
+            New("UICorner", {
+                CornerRadius = UDim.new(1, 0),
+                Parent = DisplayLabel,
+            })
+            New("UIPadding", {
+                PaddingLeft = UDim.new(0, 7),
+                PaddingRight = UDim.new(0, 7),
+                Parent = DisplayLabel,
+            })
+        end
         if Info.Compact then
             New("UIStroke", {
                 ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
@@ -6637,7 +6739,7 @@ do
                 AnchorPoint = DisplayLabel.AnchorPoint,
                 BackgroundTransparency = 1,
                 Position = DisplayLabel.Position,
-                Size = DisplayLabel.Size,
+                Size = Info.Compact and DisplayLabel.Size or UDim2.new(0, 70, 0, 16),
                 Text = "",
                 TextSize = 14,
                 TextXAlignment = DisplayLabel.TextXAlignment,
@@ -6660,6 +6762,18 @@ do
             ZIndex = Bar.ZIndex + 1,
             Parent = Bar,
         })
+        New("UIGradient", {
+            Color = ColorSequence.new(Color3.fromRGB(165, 165, 165), Color3.new(1, 1, 1)),
+            Parent = Fill,
+        })
+        if not Info.Compact then
+            New("UIStroke", {
+                Color = "AccentColor",
+                Thickness = 2,
+                Transparency = 0.7,
+                Parent = Fill,
+            })
+        end
 
         --// Ball riding the fill edge. Not shown in compact, which has no room.
         local Ball
@@ -6713,8 +6827,8 @@ do
                 Parent = Ball,
             })
             New("UIStroke", {
-                Color = "DarkColor",
-                Transparency = 0.75,
+                Color = "AccentColor",
+                Thickness = 2.5,
                 Parent = Ball,
             })
         end
@@ -6773,7 +6887,7 @@ do
             if SliderLabel then
                 SliderLabel.TextTransparency = Slider.Disabled and 0.8 or 0
             end
-            DisplayLabel.TextTransparency = Slider.Disabled and 0.8 or (Info.Compact and 0 or 0.4)
+            DisplayLabel.TextTransparency = Slider.Disabled and 0.8 or 0
 
             if Ball then
                 Ball.BackgroundTransparency = Slider.Disabled and 0.5 or 0
@@ -6805,7 +6919,7 @@ do
                 if Info.Compact then
                     DisplayLabel.Text =
                         string.format("%s: %s%s%s", Slider.Text, Slider.Prefix, Slider.Value, Slider.Suffix)
-                elseif Info.HideMax then
+                elseif Info.HideMax or not Info.ShowMax then
                     DisplayLabel.Text = string.format("%s%s%s", Slider.Prefix, Slider.Value, Slider.Suffix)
                 else
                     DisplayLabel.Text = string.format(
@@ -7158,7 +7272,7 @@ do
 
         local Holder = New("Frame", {
             BackgroundTransparency = 1,
-            Size = UDim2.new(1, 0, 0, Dropdown.Text and 39 or 21),
+            Size = UDim2.new(1, 0, 0, Dropdown.Text and 42 or 24),
             Visible = Dropdown.Visible,
             Parent = Container,
         })
@@ -7178,7 +7292,7 @@ do
             AnchorPoint = Vector2.new(0, 1),
             BackgroundColor3 = "MainColor",
             Position = UDim2.fromScale(0, 1),
-            Size = UDim2.new(1, 0, 0, 21),
+            Size = UDim2.new(1, 0, 0, 24),
             Text = "",
             TextTransparency = 1,
             ZIndex = 2,
@@ -7186,15 +7300,57 @@ do
         })
 
         New("UIPadding", {
-            PaddingLeft = UDim.new(0, 8),
-            PaddingRight = UDim.new(0, 4),
+            PaddingLeft = UDim.new(0, 12),
+            PaddingRight = UDim.new(0, 6),
             Parent = DisplayContainer,
         })
 
-        New("UIStroke", {
+        local DisplayStroke = New("UIStroke", {
             Color = "OutlineColor",
+            Thickness = 1.2,
             Parent = DisplayContainer,
         })
+        New("UIGradient", {
+            Rotation = 90,
+            Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(215, 215, 215)),
+            Parent = DisplayContainer,
+        })
+
+        --// small accent bar on the left that lights up while open / hovered
+        local AccentBar = New("Frame", {
+            AnchorPoint = Vector2.new(0, 0.5),
+            BackgroundColor3 = "AccentColor",
+            BackgroundTransparency = 0.45,
+            Position = UDim2.new(0, -7, 0.5, 0),
+            Size = UDim2.fromOffset(3, 12),
+            ZIndex = 3,
+            Parent = DisplayContainer,
+        })
+        New("UICorner", {
+            CornerRadius = UDim.new(1, 0),
+            Parent = AccentBar,
+        })
+
+        local DropdownHover = false
+        local DropdownOpen = false
+        local function PaintDropdownFrame()
+            local Lit = (DropdownHover or DropdownOpen) and not Dropdown.Disabled
+            DisplayStroke.Color = Lit and Library.Scheme.AccentColor or Library.Scheme.OutlineColor
+            Library.Registry[DisplayStroke].Color = Lit and "AccentColor" or "OutlineColor"
+            TweenService:Create(DisplayStroke, Library.TweenInfo, { Transparency = Lit and 0.25 or 0 }):Play()
+            TweenService:Create(AccentBar, Library.TweenInfo, {
+                BackgroundTransparency = Dropdown.Disabled and 0.85 or (Lit and 0 or 0.45),
+                Size = UDim2.fromOffset(3, DropdownOpen and 16 or 12),
+            }):Play()
+        end
+        DisplayContainer.MouseEnter:Connect(function()
+            DropdownHover = true
+            PaintDropdownFrame()
+        end)
+        DisplayContainer.MouseLeave:Connect(function()
+            DropdownHover = false
+            PaintDropdownFrame()
+        end)
 
         local DropdownCorner = New("UICorner", {
             TopLeftRadius = UDim.new(0, Library.CornerRadius / 2),
@@ -7206,7 +7362,7 @@ do
 
         local DisplayImage = New("ImageLabel", {
             BackgroundTransparency = 1,
-            Position = UDim2.fromOffset(-4, 3),
+            Position = UDim2.fromOffset(-4, 4),
             Size = UDim2.fromOffset(16, 16),
             Image = "",
             ImageTransparency = 1,
@@ -7217,7 +7373,7 @@ do
         local DisplayButton = New("TextButton", {
             Active = not Dropdown.Disabled,
             BackgroundTransparency = 1,
-            Size = UDim2.new(1, 0, 0, 21),
+            Size = UDim2.new(1, 0, 0, 24),
             Text = "---",
             TextSize = 14,
             TextXAlignment = Enum.TextXAlignment.Left,
@@ -7332,7 +7488,11 @@ do
                 DisplayButton.TextTransparency = (Active and SearchBox) and 1 or 0
 
                 ArrowImage.ImageTransparency = Active and 0 or 0.5
-                ArrowImage.Rotation = Active and 180 or 0
+                TweenService:Create(ArrowImage, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                    Rotation = Active and 180 or 0,
+                }):Play()
+                DropdownOpen = Active
+                PaintDropdownFrame()
 
                 if SearchBox then
                     SearchBox.Text = ""
@@ -7722,6 +7882,36 @@ do
                     Selected = Dropdown.Value == Value
                 end
 
+                local Marker = New("Frame", {
+                    AnchorPoint = Vector2.new(0, 0.5),
+                    BackgroundColor3 = "AccentColor",
+                    Position = UDim2.new(0, 2, 0.5, 0),
+                    Size = UDim2.fromOffset(3, 0),
+                    ZIndex = 3,
+                    Parent = Container,
+                })
+                New("UICorner", {
+                    CornerRadius = UDim.new(1, 0),
+                    Parent = Marker,
+                })
+                local RowHover = false
+                if not IsDisabled then
+                    Button.MouseEnter:Connect(function()
+                        RowHover = true
+                        if not Selected then
+                            TweenService:Create(Container, Library.TweenInfo, { BackgroundTransparency = 0.55 }):Play()
+                            TweenService:Create(Button, Library.TweenInfo, { TextTransparency = 0.15 }):Play()
+                        end
+                    end)
+                    Button.MouseLeave:Connect(function()
+                        RowHover = false
+                        if not Selected then
+                            TweenService:Create(Container, Library.TweenInfo, { BackgroundTransparency = 1 }):Play()
+                            TweenService:Create(Button, Library.TweenInfo, { TextTransparency = 0.5 }):Play()
+                        end
+                    end)
+                end
+
                 function Table:UpdateButton()
                     if Info.Multi then
                         Selected = Dropdown.Value[Value]
@@ -7729,8 +7919,13 @@ do
                         Selected = Dropdown.Value == Value
                     end
 
-                    Container.BackgroundTransparency = Selected and 0 or 1
+                    Container.BackgroundTransparency = Selected and 0 or (RowHover and 0.55 or 1)
                     Button.TextTransparency = IsDisabled and 0.8 or Selected and 0 or 0.5
+                    Button.TextColor3 = Selected and Library.Scheme.AccentColor or Library.Scheme.FontColor
+                    Library.Registry[Button].TextColor3 = Selected and "AccentColor" or "FontColor"
+                    TweenService:Create(Marker, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                        Size = UDim2.fromOffset(3, Selected and 12 or 0),
+                    }):Play()
 
                     if Image then
                         Image.ImageTransparency = IsDisabled and 0.8 or Selected and 0 or 0.5
