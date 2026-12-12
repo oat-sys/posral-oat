@@ -5762,10 +5762,16 @@ do
             Parent = Label,
         })
 
-        --// Rounded square: the accent grows out from the middle, then a tick pops in
-        local function TickColor()
-            local Accent = Library.Scheme.AccentColor
-            return (0.299 * Accent.R + 0.587 * Accent.G + 0.114 * Accent.B) > 0.62 and Color3.fromRGB(25, 25, 30) or Color3.new(1, 1, 1)
+        --// Rounded square with a soft accent tint (not a solid block) and a little sword (or tick) that fades in
+        --// Library.SwordTicks = false -> classic tick, Library.SmoothToggles = false -> quick snap instead of a fade
+        local function GlyphColor()
+            return Library.Scheme.AccentColor:Lerp(Color3.new(1, 1, 1), 0.55)
+        end
+        local function GuardColor()
+            return Library.Scheme.AccentColor
+        end
+        local function GripColor()
+            return Library.Scheme.AccentColor:Lerp(Color3.new(0, 0, 0), 0.35)
         end
 
         local Checkbox = New("Frame", {
@@ -5785,50 +5791,65 @@ do
             Parent = Checkbox,
         })
 
+        --// a light accent wash, never a full solid fill
         local CheckFill = New("Frame", {
-            AnchorPoint = Vector2.new(0.5, 0.5),
             BackgroundColor3 = "AccentColor",
-            Position = UDim2.fromScale(0.5, 0.5),
-            Size = UDim2.fromScale(Toggle.Value and 1 or 0, Toggle.Value and 1 or 0),
+            BackgroundTransparency = Toggle.Value and 0.72 or 1,
+            Size = UDim2.fromScale(1, 1),
             Parent = Checkbox,
         })
         New("UICorner", {
             CornerRadius = UDim.new(0, 5),
             Parent = CheckFill,
         })
-        New("UIGradient", {
-            Rotation = 90,
-            Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(195, 195, 195)),
-            Parent = CheckFill,
-        })
 
-        --// the tick is two small bars, so it needs no icon to load
-        local Tick = New("Frame", {
-            BackgroundTransparency = 1,
-            Size = UDim2.fromScale(1, 1),
-            ZIndex = Checkbox.ZIndex + 2,
-            Parent = Checkbox,
-        })
-        local TickScale = New("UIScale", {
-            Scale = Toggle.Value and 1 or 0,
-            Parent = Tick,
-        })
-        for _, Bar in { { 5.8, 10.8, 5.5, 45 }, { 10.8, 9, 10, -47 } } do
-            local Part = New("Frame", {
+        local function Glyph(ZOffset, Rotation)
+            local Holder = New("Frame", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
-                BackgroundColor3 = TickColor,
-                Position = UDim2.fromOffset(Bar[1], Bar[2]),
-                Rotation = Bar[4],
-                Size = UDim2.fromOffset(Bar[3], 2),
-                Parent = Tick,
+                BackgroundTransparency = 1,
+                Position = UDim2.fromScale(0.5, 0.5),
+                Rotation = Rotation or 0,
+                Size = UDim2.fromOffset(18, 18),
+                ZIndex = Checkbox.ZIndex + ZOffset,
+                Parent = Checkbox,
             })
-            New("UICorner", {
-                CornerRadius = UDim.new(1, 0),
-                Parent = Part,
+            local Scale = New("UIScale", { Scale = 1, Parent = Holder })
+            return Holder, Scale
+        end
+        local function Part(Parent, Color, X, Y, W, H, Rotation, Round)
+            local Piece = New("Frame", {
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                BackgroundColor3 = Color,
+                BackgroundTransparency = 1,
+                Position = UDim2.fromOffset(X, Y),
+                Rotation = Rotation or 0,
+                Size = UDim2.fromOffset(W, H),
+                Parent = Parent,
             })
+            if Round then
+                New("UICorner", { CornerRadius = Round, Parent = Piece })
+            end
+            return Piece
         end
 
-        --// a ring that pops out when it gets ticked
+        --// the sword: drawn pointing up, then the whole thing is turned 45 degrees
+        local SwordHolder, SwordScale = Glyph(2, 45)
+        local SwordParts = {
+            Part(SwordHolder, GlyphColor, 9, 3.4, 2.6, 2.6, 45),                    --// tip
+            Part(SwordHolder, GlyphColor, 9, 7.8, 2.6, 8.4),                        --// blade
+            Part(SwordHolder, GuardColor, 9, 12.4, 8, 2, 0, UDim.new(1, 0)),        --// guard
+            Part(SwordHolder, GripColor, 9, 14.4, 2, 3),                            --// grip
+            Part(SwordHolder, GuardColor, 9, 16.4, 3.2, 3.2, 0, UDim.new(1, 0)),    --// pommel
+        }
+
+        --// the classic tick, for Library.SwordTicks = false
+        local TickHolder, TickScale = Glyph(2)
+        local TickParts = {
+            Part(TickHolder, GlyphColor, 5.8, 10.8, 5.5, 2, 45, UDim.new(1, 0)),
+            Part(TickHolder, GlyphColor, 10.8, 9, 10, 2, -47, UDim.new(1, 0)),
+        }
+
+        --// a soft ring that drifts out when it gets turned on
         local Ring = New("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             BackgroundTransparency = 1,
@@ -5843,21 +5864,18 @@ do
         })
         local RingStroke = New("UIStroke", {
             Color = "AccentColor",
-            Thickness = 2,
+            Thickness = 1.5,
             Transparency = 1,
             Parent = Ring,
         })
 
-        local Hovering = false
         local LastValue = Toggle.Value
         Button.MouseEnter:Connect(function()
-            Hovering = true
             if not Toggle.Disabled then
-                TweenService:Create(CheckboxStroke, Library.TweenInfo, { Thickness = 2 }):Play()
+                TweenService:Create(CheckboxStroke, Library.TweenInfo, { Thickness = 1.8 }):Play()
             end
         end)
         Button.MouseLeave:Connect(function()
-            Hovering = false
             TweenService:Create(CheckboxStroke, Library.TweenInfo, { Thickness = 1.2 }):Play()
         end)
 
@@ -5871,36 +5889,44 @@ do
             end
 
             local On = Toggle.Value == true
+            local UseSword = Library.SwordTicks ~= false
+            local Smooth = Library.SmoothToggles ~= false
+            local Fade = TweenInfo.new(Smooth and 0.38 or 0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+
             CheckboxStroke.Color = On and Library.Scheme.AccentColor or Library.Scheme.OutlineColor
             Library.Registry[CheckboxStroke].Color = On and "AccentColor" or "OutlineColor"
+
+            local GlyphOn = Toggle.Disabled and 0.6 or 0
+            local function ShowParts(Parts, Visible)
+                for _, Piece in Parts do
+                    TweenService:Create(Piece, Fade, { BackgroundTransparency = Visible and GlyphOn or 1 }):Play()
+                end
+            end
+            ShowParts(SwordParts, On and UseSword)
+            ShowParts(TickParts, On and not UseSword)
+            SwordScale.Scale = (On and UseSword) and SwordScale.Scale or 0.8
+            TickScale.Scale = (On and not UseSword) and TickScale.Scale or 0.8
+            TweenService:Create(SwordScale, Fade, { Scale = (On and UseSword) and 1 or 0.8 }):Play()
+            TweenService:Create(TickScale, Fade, { Scale = (On and not UseSword) and 1 or 0.8 }):Play()
 
             if Toggle.Disabled then
                 Label.TextTransparency = 0.8
                 CheckboxStroke.Transparency = 0.6
-                CheckFill.BackgroundTransparency = 0.6
-                CheckFill.Size = On and UDim2.fromScale(1, 1) or UDim2.fromScale(0, 0)
-                TickScale.Scale = On and 0.9 or 0
+                CheckFill.BackgroundTransparency = On and 0.88 or 1
                 LastValue = On
                 return
             end
 
             CheckboxStroke.Transparency = 0
-            CheckFill.BackgroundTransparency = 0
-            TweenService:Create(Label, Library.TweenInfo, {
-                TextTransparency = On and 0 or 0.35,
-            }):Play()
-            TweenService:Create(CheckFill, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-                Size = On and UDim2.fromScale(1, 1) or UDim2.fromScale(0, 0),
-            }):Play()
-            TweenService:Create(TickScale, TweenInfo.new(On and 0.32 or 0.14, On and Enum.EasingStyle.Back or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                Scale = On and 1 or 0,
-            }):Play()
+            TweenService:Create(Label, Fade, { TextTransparency = On and 0 or 0.35 }):Play()
+            TweenService:Create(CheckFill, Fade, { BackgroundTransparency = On and 0.72 or 1 }):Play()
 
             if On and LastValue == false then
                 Ring.Size = UDim2.fromScale(1, 1)
-                RingStroke.Transparency = 0.25
-                TweenService:Create(Ring, TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = UDim2.new(1, 12, 1, 12) }):Play()
-                TweenService:Create(RingStroke, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1 }):Play()
+                RingStroke.Transparency = 0.45
+                local Drift = TweenInfo.new(Smooth and 0.6 or 0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+                TweenService:Create(Ring, Drift, { Size = UDim2.new(1, 10, 1, 10) }):Play()
+                TweenService:Create(RingStroke, Drift, { Transparency = 1 }):Play()
             end
             LastValue = On
         end
@@ -6202,9 +6228,9 @@ do
 
             SwitchStroke.Color = On and Library.Scheme.AccentColor or Library.Scheme.OutlineColor
             Library.Registry[SwitchStroke].Color = On and "AccentColor" or "OutlineColor"
-            Knob.BackgroundColor3 = On and KnobOnColor() or Library.Scheme.FontColor
 
             if Toggle.Disabled then
+                Knob.BackgroundColor3 = On and KnobOnColor() or Library.Scheme.FontColor
                 Label.TextTransparency = 0.8
                 SwitchStroke.Transparency = 0.6
                 SwitchFill.BackgroundTransparency = On and 0.6 or 1
@@ -6217,14 +6243,21 @@ do
             end
 
             SwitchStroke.Transparency = On and 0.35 or 0
-            Knob.BackgroundTransparency = On and 0 or 0.3
             KnobShadow.BackgroundTransparency = 0.6
 
-            TweenService:Create(Label, Library.TweenInfo, {
+            local LabelFade = TweenInfo.new(Library.SmoothToggles ~= false and 0.38 or 0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+            TweenService:Create(Label, LabelFade, {
                 TextTransparency = On and 0 or 0.35,
             }):Play()
-            TweenService:Create(SwitchFill, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            TweenService:Create(Knob, LabelFade, {
+                BackgroundTransparency = On and 0 or 0.3,
+            }):Play()
+            local Fade = TweenInfo.new(Library.SmoothToggles ~= false and 0.38 or 0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+            TweenService:Create(SwitchFill, Fade, {
                 BackgroundTransparency = On and 0 or 1,
+            }):Play()
+            TweenService:Create(Knob, Fade, {
+                BackgroundColor3 = On and KnobOnColor() or Library.Scheme.FontColor,
             }):Play()
 
             local Move = TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
@@ -16642,6 +16675,12 @@ end
 
 --// ---------- open / close fade ---------- \\--
 Library.ToggleFadePieces = Library.ToggleFadePieces or 7
+if Library.SmoothToggles == nil then
+    Library.SmoothToggles = true --// checkboxes / switches fade on and off
+end
+if Library.SwordTicks == nil then
+    Library.SwordTicks = true --// checkboxes show a little sword instead of a tick
+end
 function Library:SetToggleFade(Enabled, Style, Seconds)
     Library.Animations = Library.Animations or {}
     if Enabled ~= nil then
@@ -16663,13 +16702,7 @@ function GroupboxFuncs:AddUISettings(Info)
     Info = Info or {}
     local Prefix = Info.Prefix or "UI_"
     local Window = Library.Window
-    local Sections = {}
-
-    local function Section(Name, Text, Open)
-        local Box = self:AddCollapsible(Prefix .. Name, { Text = Text, Open = Open == true })
-        table.insert(Sections, Box)
-        return Box
-    end
+    local Glow = Library.GlowSettings
 
     --// shows Box only while every { Element, Value } pair matches
     local function Needs(Box, ...)
@@ -16677,8 +16710,72 @@ function GroupboxFuncs:AddUISettings(Info)
         return Box
     end
 
-    --// ================= Window ================= \\--
-    local WindowBox = Section("WindowSection", "Window", true)
+    --// ================= UI Toggles: every on/off option in one list ================= \\--
+    local ToggleNames = {
+        "Glow", "Breathing glow", "Fade on open / close", "Fade when mouse leaves", "Blur behind UI",
+        "Event theme effects", "Spinning tab icon", "Smooth toggles", "Sword ticks",
+    }
+    local Current = {
+        ["Glow"] = Glow.Enabled,
+        ["Breathing glow"] = Glow.Pulse,
+        ["Fade on open / close"] = Library.Animations and Library.Animations.ToggleWindow == true,
+        ["Fade when mouse leaves"] = Library.IdleFade.Enabled,
+        ["Blur behind UI"] = Library.BackgroundBlur == true,
+        ["Event theme effects"] = Library.ThemeFXEnabled,
+        ["Spinning tab icon"] = Library.TabIconSpin ~= false,
+        ["Smooth toggles"] = Library.SmoothToggles ~= false,
+        ["Sword ticks"] = Library.SwordTicks ~= false,
+    }
+    local Apply = {
+        ["Glow"] = function(On) Glow.Enabled = On; ApplyGlow() end,
+        ["Breathing glow"] = function(On) Glow.Pulse = On; ApplyGlow() end,
+        ["Fade on open / close"] = function(On) Library:SetToggleFade(On) end,
+        ["Fade when mouse leaves"] = function(On) Library:SetIdleFade(On) end,
+        ["Blur behind UI"] = function(On) Library:SetBackgroundBlur(On) end,
+        ["Event theme effects"] = function(On) Library:SetThemeFX(On) end,
+        ["Spinning tab icon"] = function(On) Library.TabIconSpin = On end,
+        ["Smooth toggles"] = function(On) Library.SmoothToggles = On end,
+        ["Sword ticks"] = function(On)
+            Library.SwordTicks = On
+            for _, Toggle in Toggles do
+                if Toggle.Variant == "Checkbox" and Toggle.Display then
+                    Toggle:Display()
+                end
+            end
+        end,
+    }
+    local Defaults = {}
+    for _, Name in ToggleNames do
+        if Current[Name] then
+            table.insert(Defaults, Name)
+        end
+    end
+
+    local UIToggles = self:AddDropdown(Prefix .. "Toggles", {
+        Text = "UI Toggles",
+        Values = ToggleNames,
+        Default = Defaults,
+        Multi = true,
+        Callback = function(Value)
+            for _, Name in ToggleNames do
+                local On = Value[Name] == true
+                if On ~= Current[Name] then
+                    Current[Name] = On
+                    Apply[Name](On)
+                end
+            end
+        end,
+    })
+
+    --// ================= UI Settings: pick a group, its sliders show below ================= \\--
+    local SectionPicker = self:AddDropdown(Prefix .. "Section", {
+        Text = "UI Settings",
+        Values = { "Window", "Glow", "Open / Close", "Extras" },
+        Default = "Window",
+    })
+
+    --// ---- Window ---- \\--
+    local WindowBox = Needs(self:AddDependencyBox(), { SectionPicker, "Window" })
     WindowBox:AddSlider(Prefix .. "Transparency", {
         Text = "See-through",
         Default = math.floor(Library.WindowTransparency * 100),
@@ -16687,15 +16784,7 @@ function GroupboxFuncs:AddUISettings(Info)
             Library:SetWindowTransparency(Value / 100)
         end,
     })
-    local IdleToggle = WindowBox:AddToggle(Prefix .. "IdleFade", {
-        Text = "Fade when mouse leaves",
-        Tooltip = "The window gets see-through while your mouse is somewhere else",
-        Default = Library.IdleFade.Enabled,
-        Callback = function(Value)
-            Library:SetIdleFade(Value)
-        end,
-    })
-    local IdleBox = Needs(WindowBox:AddDependencyBox(), { IdleToggle, true })
+    local IdleBox = Needs(WindowBox:AddDependencyBox(), { UIToggles, "Fade when mouse leaves" })
     IdleBox:AddSlider(Prefix .. "IdleAmount", {
         Text = "Faded to",
         Default = math.floor(Library.IdleFade.Amount * 100),
@@ -16712,7 +16801,6 @@ function GroupboxFuncs:AddUISettings(Info)
             Library.IdleFade.Speed = Value
         end,
     })
-    WindowBox:AddDivider()
     WindowBox:AddSlider(Prefix .. "Corners", {
         Text = "Corner roundness",
         Default = Library.CornerRadius or 4,
@@ -16735,19 +16823,9 @@ function GroupboxFuncs:AddUISettings(Info)
         end,
     })
 
-    --// ================= Glow ================= \\--
-    local Glow = Library.GlowSettings
-    local GlowBox = Section("GlowSection", "Glow", false)
-    local GlowToggle = GlowBox:AddToggle(Prefix .. "Glow", {
-        Text = "Glow around window",
-        Default = Glow.Enabled,
-        Callback = function(Value)
-            Glow.Enabled = Value
-            ApplyGlow()
-        end,
-    })
-    local GlowOn = Needs(GlowBox:AddDependencyBox(), { GlowToggle, true })
-    local GlowColor = GlowOn:AddDropdown(Prefix .. "GlowColor", {
+    --// ---- Glow (only while Glow is ticked in UI Toggles) ---- \\--
+    local GlowBox = Needs(self:AddDependencyBox(), { SectionPicker, "Glow" }, { UIToggles, "Glow" })
+    local GlowColor = GlowBox:AddDropdown(Prefix .. "GlowColor", {
         Text = "Glow colour",
         Values = { "Accent", "Rainbow", "Soft White", "Custom" },
         Default = Glow.Color,
@@ -16756,7 +16834,7 @@ function GroupboxFuncs:AddUISettings(Info)
             ApplyGlow()
         end,
     })
-    Needs(GlowOn:AddDependencyBox(), { GlowColor, "Rainbow" }):AddSlider(Prefix .. "RainbowSpeed", {
+    Needs(GlowBox:AddDependencyBox(), { GlowColor, "Rainbow" }):AddSlider(Prefix .. "RainbowSpeed", {
         Text = "Rainbow speed",
         Default = math.floor((Glow.RainbowSpeed or 0.12) * 100),
         Min = 2, Max = 60, Rounding = 0,
@@ -16764,7 +16842,7 @@ function GroupboxFuncs:AddUISettings(Info)
             Glow.RainbowSpeed = Value / 100
         end,
     })
-    Needs(GlowOn:AddDependencyBox(), { GlowColor, "Custom" }):AddLabel("Custom colour"):AddColorPicker(Prefix .. "GlowCustom", {
+    Needs(GlowBox:AddDependencyBox(), { GlowColor, "Custom" }):AddLabel("Custom colour"):AddColorPicker(Prefix .. "GlowCustom", {
         Title = "Glow colour",
         Default = Glow.CustomColor,
         Callback = function(Value)
@@ -16772,7 +16850,7 @@ function GroupboxFuncs:AddUISettings(Info)
             ApplyGlow()
         end,
     })
-    GlowOn:AddSlider(Prefix .. "GlowStrength", {
+    GlowBox:AddSlider(Prefix .. "GlowStrength", {
         Text = "Strength",
         Default = math.floor(Glow.Strength * 100),
         Min = 5, Max = 100, Rounding = 0, Suffix = "%",
@@ -16781,7 +16859,7 @@ function GroupboxFuncs:AddUISettings(Info)
             ApplyGlow()
         end,
     })
-    GlowOn:AddSlider(Prefix .. "GlowSize", {
+    GlowBox:AddSlider(Prefix .. "GlowSize", {
         Text = "Spread",
         Default = Glow.Size,
         Min = 6, Max = 60, Rounding = 0, Suffix = "px",
@@ -16790,15 +16868,7 @@ function GroupboxFuncs:AddUISettings(Info)
             ApplyGlow()
         end,
     })
-    local PulseToggle = GlowOn:AddToggle(Prefix .. "GlowPulse", {
-        Text = "Breathing glow",
-        Default = Glow.Pulse,
-        Callback = function(Value)
-            Glow.Pulse = Value
-            ApplyGlow()
-        end,
-    })
-    Needs(GlowOn:AddDependencyBox(), { PulseToggle, true }):AddSlider(Prefix .. "PulseSpeed", {
+    Needs(GlowBox:AddDependencyBox(), { UIToggles, "Breathing glow" }):AddSlider(Prefix .. "PulseSpeed", {
         Text = "Breath speed",
         Default = math.floor((Glow.PulseSpeed or 2.4) * 10),
         Min = 5, Max = 80, Rounding = 0,
@@ -16807,17 +16877,10 @@ function GroupboxFuncs:AddUISettings(Info)
         end,
     })
 
-    --// ================= Open / Close ================= \\--
-    local FadeBox = Section("FadeSection", "Open / Close", false)
-    local FadeToggle = FadeBox:AddToggle(Prefix .. "Fade", {
-        Text = "Fade when opening / closing",
-        Default = Library.Animations and Library.Animations.ToggleWindow == true,
-        Callback = function(Value)
-            Library:SetToggleFade(Value)
-        end,
-    })
-    local FadeOn = Needs(FadeBox:AddDependencyBox(), { FadeToggle, true })
-    local FadeStyle = FadeOn:AddDropdown(Prefix .. "FadeStyle", {
+    --// ---- Open / Close ---- \\--
+    local FadeSection = Needs(self:AddDependencyBox(), { SectionPicker, "Open / Close" })
+    local FadeBox = Needs(FadeSection:AddDependencyBox(), { UIToggles, "Fade on open / close" })
+    local FadeStyle = FadeBox:AddDropdown(Prefix .. "FadeStyle", {
         Text = "Fade style",
         Values = { "Pieces", "Sweep", "Ripple", "Classic" },
         Default = Library.ToggleFadeStyle or "Pieces",
@@ -16825,7 +16888,7 @@ function GroupboxFuncs:AddUISettings(Info)
             Library:SetToggleFade(nil, Value)
         end,
     })
-    FadeOn:AddSlider(Prefix .. "FadeSpeed", {
+    FadeBox:AddSlider(Prefix .. "FadeSpeed", {
         Text = "Fade time",
         Default = math.floor(Library.WindowAnimationInfo.Time * 100 + 0.5) / 100,
         Min = 0.1, Max = 1.2, Rounding = 2, Suffix = "s",
@@ -16833,7 +16896,7 @@ function GroupboxFuncs:AddUISettings(Info)
             Library:SetToggleFade(nil, nil, Value)
         end,
     })
-    Needs(FadeOn:AddDependencyBox(), { FadeStyle, "Pieces" }):AddSlider(Prefix .. "FadePieces", {
+    Needs(FadeBox:AddDependencyBox(), { FadeStyle, "Pieces" }):AddSlider(Prefix .. "FadePieces", {
         Text = "Pieces across",
         Tooltip = "More = smaller pieces",
         Default = Library.ToggleFadePieces,
@@ -16842,7 +16905,7 @@ function GroupboxFuncs:AddUISettings(Info)
             Library.ToggleFadePieces = Value
         end,
     })
-    FadeOn:AddSlider(Prefix .. "FadeSpread", {
+    FadeBox:AddSlider(Prefix .. "FadeSpread", {
         Text = "Spread",
         Tooltip = "How far apart the pieces fade (0 = all together)",
         Default = math.floor((Library.ToggleFadeSpread or 1.1) * 100),
@@ -16851,15 +16914,7 @@ function GroupboxFuncs:AddUISettings(Info)
             Library.ToggleFadeSpread = Value / 100
         end,
     })
-    FadeBox:AddDivider()
-    local BlurToggle = FadeBox:AddToggle(Prefix .. "Blur", {
-        Text = "Blur game behind UI",
-        Default = Library.BackgroundBlur == true,
-        Callback = function(Value)
-            Library:SetBackgroundBlur(Value)
-        end,
-    })
-    Needs(FadeBox:AddDependencyBox(), { BlurToggle, true }):AddSlider(Prefix .. "BlurSize", {
+    Needs(FadeSection:AddDependencyBox(), { UIToggles, "Blur behind UI" }):AddSlider(Prefix .. "BlurSize", {
         Text = "Blur amount",
         Default = Library.BackgroundBlurSize,
         Min = 4, Max = 40, Rounding = 0,
@@ -16871,17 +16926,9 @@ function GroupboxFuncs:AddUISettings(Info)
         end,
     })
 
-    --// ================= Extras ================= \\--
-    local ExtraBox = Section("ExtraSection", "Extras", false)
-    local FXToggle = ExtraBox:AddToggle(Prefix .. "ThemeFX", {
-        Text = "Event theme effects",
-        Tooltip = "Fireworks, snow, bats, hearts... each event theme has its own",
-        Default = Library.ThemeFXEnabled,
-        Callback = function(Value)
-            Library:SetThemeFX(Value)
-        end,
-    })
-    Needs(ExtraBox:AddDependencyBox(), { FXToggle, true }):AddSlider(Prefix .. "ThemeFXAmount", {
+    --// ---- Extras ---- \\--
+    local ExtraSection = Needs(self:AddDependencyBox(), { SectionPicker, "Extras" })
+    Needs(ExtraSection:AddDependencyBox(), { UIToggles, "Event theme effects" }):AddSlider(Prefix .. "ThemeFXAmount", {
         Text = "Effect amount",
         Default = math.floor(Library.ThemeFXAmount * 100),
         Min = 25, Max = 250, Rounding = 0, Suffix = "%",
@@ -16889,14 +16936,7 @@ function GroupboxFuncs:AddUISettings(Info)
             Library:SetThemeFX(nil, Value / 100)
         end,
     })
-    local SpinToggle = ExtraBox:AddToggle(Prefix .. "TabSpin", {
-        Text = "Spinning tab icon",
-        Default = Library.TabIconSpin ~= false,
-        Callback = function(Value)
-            Library.TabIconSpin = Value
-        end,
-    })
-    Needs(ExtraBox:AddDependencyBox(), { SpinToggle, true }):AddSlider(Prefix .. "TabSpinSpeed", {
+    Needs(ExtraSection:AddDependencyBox(), { UIToggles, "Spinning tab icon" }):AddSlider(Prefix .. "TabSpinSpeed", {
         Text = "Spin speed",
         Default = Library.TabIconSpinSpeed or 120,
         Min = 20, Max = 720, Rounding = 0, Suffix = "°/s",
@@ -16904,30 +16944,9 @@ function GroupboxFuncs:AddUISettings(Info)
             Library.TabIconSpinSpeed = Value
         end,
     })
-    --// one click back to a tidy look
-    self:AddButton({
-        Text = "Clean look",
-        Tooltip = "Slightly see-through window that fades when the mouse leaves, soft glow, rounded corners",
-        Func = function()
-            local Defaults = {
-                [Prefix .. "Transparency"] = 25, [Prefix .. "IdleFade"] = true, [Prefix .. "IdleAmount"] = 55, [Prefix .. "Corners"] = 6,
-                [Prefix .. "Glow"] = true, [Prefix .. "GlowColor"] = "Accent", [Prefix .. "GlowStrength"] = 45,
-                [Prefix .. "GlowSize"] = 18, [Prefix .. "GlowPulse"] = false, [Prefix .. "Fade"] = true,
-                [Prefix .. "FadeStyle"] = "Pieces", [Prefix .. "FadeSpeed"] = 0.35, [Prefix .. "FadePieces"] = 7,
-                [Prefix .. "FadeSpread"] = 110,
-            }
-            for Index, Value in Defaults do
-                local Option = Options[Index] or Toggles[Index]
-                if Option and Option.SetValue then
-                    Option:SetValue(Value)
-                end
-            end
-            Library:Notify({ Title = "UI", Description = "Clean look applied", Time = 2 })
-        end,
-    })
 
     ApplyGlow()
-    return Sections
+    return UIToggles, SectionPicker
 end
 end --// UI settings
 
