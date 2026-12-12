@@ -327,6 +327,8 @@ local Library = {
     TabSwipeFrom = "bottom",
 
     WindowAnimationInfo = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+    ToggleFadeStyle = "Pieces", --// "Pieces" | "Sweep" | "Ripple" | "Classic"
+    ToggleFadeSpread = 1.1, --// how long the pieces are spread over, times the fade time
     DropdownTransitionInfo = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
     KeyPickerTransitionInfo = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 
@@ -334,7 +336,7 @@ local Library = {
     RotatingChevronTweenInfo = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 
     Animations = {
-        ToggleWindow = false,
+        ToggleWindow = true,
         TabSwitch = false,
         Groupbox = false,
         Dropdown = false,
@@ -532,7 +534,7 @@ local Templates = {
 
         --// Animations \\--
         Animations = {
-            ToggleWindow = false,
+            ToggleWindow = true,
             TabSwitch = false,
             Groupbox = false,
             Dropdown = false,
@@ -2228,8 +2230,8 @@ end
 
 function Library:SetGlow(State: boolean)
     assert(typeof(State) == "boolean", "Expected boolean for State, got: " .. typeof(State))
-    if self.Window and self.Window.Glow then
-        self.Window.Glow.Visible = State
+    if Library.WindowGlow then
+        Library.WindowGlow.Visible = State
     end
 end
 
@@ -12328,9 +12330,11 @@ Library.Themes = {
     ["Cyberpunk"] = { Background={26,26,46}, Main={38,35,53}, Accent={0,255,159}, Outline={65,60,94}, Font={249,249,249}, Base={{0.0,0,140,100},{0.5,72,22,92},{1.0,26,26,46}}, Shine={Speed=0.95,Rot=40,Colors={{0.0,0,255,159},{0.333,255,0,110},{0.667,0,184,255},{1.0,0,255,159}}} },
     ["Oceanic Next"] = { Background={22,35,42}, Main={27,43,52}, Accent={102,153,204}, Outline={52,61,70}, Font={216,222,233}, Base={{0.0,62,102,132},{0.5,28,45,54},{1.0,22,35,42}}, Shine={Speed=0.35,Rot=16,Colors={{0.0,102,153,204},{0.333,95,179,179},{0.667,197,148,197},{1.0,102,153,204}}} },
     ["Material"] = { Background={21,21,21}, Main={33,33,33}, Accent={130,170,255}, Outline={66,66,66}, Font={238,255,255}, Base={{0.0,62,82,132},{0.5,40,40,40},{1.0,21,21,21}}, Shine={Speed=0.45,Rot=22,Colors={{0.0,130,170,255},{0.333,199,146,234},{0.667,137,221,255},{1.0,130,170,255}}} },
+    ["Christmas"] = { Background={14,30,22}, Main={22,44,32}, Accent={225,45,55}, Outline={70,120,85}, Font={248,252,248}, Base={{0,25,80,45},{0.5,14,40,26},{1,8,20,12}}, Shine={Speed=0.4,Rot=20,Colors={{0,225,45,55},{0.33,255,255,255},{0.66,40,170,80},{1,225,45,55}}} },
+    ["New Year"] = { Background={10,10,22}, Main={20,18,38}, Accent={255,205,80}, Outline={95,80,150}, Font={255,248,230}, Base={{0,60,40,110},{0.5,22,18,45},{1,10,10,22}}, Shine={Speed=0.6,Rot=28,Colors={{0,255,205,80},{0.33,255,255,255},{0.66,200,120,255},{1,255,205,80}}} },
 }
 Library.Themes["Default"] = Library.Themes["Normal"]
-Library.ThemeOrder = { "Normal", "Gold Navy", "AMOLED", "RGB", "Neon Cyber", "Arctic Frost", "Cotton Candy", "Orange", "Cyanic", "Amber Glow", "Bloomings", "Crimson", "Gold", "Deep Violet", "Ash Gray", "Charcoal", "Pearl White", "Blood Red", "Neon Purple", "Deep Ocean", "Midnight Blue", "Royal Blue", "Galaxy Purple", "Cosmic Violet", "BBot", "Fatality", "Jester", "Mint", "Tokyo Night", "Ubuntu", "Quartz", "Nord", "Dracula", "Monokai", "Gruvbox", "Solarized", "Catppuccin", "One Dark", "Cyberpunk", "Oceanic Next", "Material" }
+Library.ThemeOrder = { "Normal", "Christmas", "New Year", "Gold Navy", "AMOLED", "RGB", "Neon Cyber", "Arctic Frost", "Cotton Candy", "Orange", "Cyanic", "Amber Glow", "Bloomings", "Crimson", "Gold", "Deep Violet", "Ash Gray", "Charcoal", "Pearl White", "Blood Red", "Neon Purple", "Deep Ocean", "Midnight Blue", "Royal Blue", "Galaxy Purple", "Cosmic Violet", "BBot", "Fatality", "Jester", "Mint", "Tokyo Night", "Ubuntu", "Quartz", "Nord", "Dracula", "Monokai", "Gruvbox", "Solarized", "Catppuccin", "One Dark", "Cyberpunk", "Oceanic Next", "Material" }
 Library.CurrentTheme = nil
 Library.ThemeImageTransparency = 0.88
 
@@ -12466,7 +12470,7 @@ end
 --// Kitty themes: colours + decorations (ears, border, stickers, a moving figure) \\--
 --// Use: Library:AddKittyThemes(Groupbox) -> creates Options.ThemeDropdown + Toggles.ThemeToggle
 do
-local KittyThemeOrder = { "Cute", "Auto (Season)", "Christmas", "Halloween", "Thanksgiving", "Valentine", "Easter", "Summer", "Galaxy", "Goth Cute", "Sakura", "Candy", "Arcade", "Forest" }
+local KittyThemeOrder = { "Cute", "Auto (Season)", "Christmas", "New Year", "Halloween", "Thanksgiving", "Valentine", "Easter", "Summer", "Galaxy", "Goth Cute", "Sakura", "Candy", "Arcade", "Forest" }
 
 --// Picks a theme from today's date (used by "Auto (Season)", the loading screen and Library:GetSeasonTheme())
 local function SeasonTheme()
@@ -12476,6 +12480,8 @@ local function SeasonTheme()
         return "Halloween"
     elseif Month == 11 then
         return "Thanksgiving"
+    elseif (Month == 12 and Day >= 27) or (Month == 1 and Day <= 7) then
+        return "New Year"
     elseif Month == 12 then
         return "Christmas"
     elseif Month == 1 then
@@ -13230,224 +13236,6 @@ local SpriteRows = {
         ".YYYYO.",
         "..OOO..",
     },
-    --// Pet types
-    DragonFlyA = {
-        ".....W..........",
-        "....WW......K.K.",
-        "...WWW.....KKKK.",
-        "..WWWW.....KEKKK",
-        "...WWW....KKKKK.",
-        "....KKKKKKKKKK..",
-        "K..KKBBBBKKK....",
-        "KK.KBBBBBKK.....",
-        ".KKKKBBBKKK.....",
-        "...KKKKKKK......",
-        "....K...K.......",
-        "....KK..KK......",
-    },
-    DragonFlyB = {
-        "................",
-        "............K.K.",
-        "...........KKKK.",
-        "...........KEKKK",
-        "..........KKKKK.",
-        "...WKKKKKKKKKK..",
-        "K.WWKBBBBKKK....",
-        "KKWWWBBBBKK.....",
-        ".KWWKBBBKKK.....",
-        "...KKKKKKK......",
-        "....K...K.......",
-        "....KK..KK......",
-    },
-    DragonSleep = {
-        "..........K.K.",
-        "....WWW..KKKK.",
-        "..KKKKKKKKKKKK",
-        ".KKKBBBBBKKKK.",
-        "KKKBBBBBBBKKK.",
-        "K.KKKKKKKKKKK.",
-        ".KKKKKKKKKKK..",
-    },
-    AngelA = {
-        ".....HHHHH....",
-        "..............",
-        "W...K.....K..W",
-        "WW..KK...KK.WW",
-        "WWW.KKKKKKKWWW",
-        ".WWWKEKKKEKWW.",
-        "..WWKKKPKKKWW.",
-        "....KKKKKKK...",
-        "....KKKKKKK...",
-        ".....KKKKK....",
-        ".....K...K....",
-    },
-    AngelB = {
-        ".....HHHHH....",
-        "..............",
-        "....K.....K...",
-        "....KK...KK...",
-        "....KKKKKKK...",
-        "...WKEKKKEKW..",
-        "..WWKKKPKKKWW.",
-        ".WWWKKKKKKKWWW",
-        "WWW.KKKKKKK.WW",
-        ".....KKKKK....",
-        ".....K...K....",
-    },
-    AngelSleep = {
-        "...HHHH.......",
-        "..K.K.........",
-        ".KKKKKKKKKK...",
-        "KKKKKKKKKKKK..",
-        "KKKKKKKKKKKKK.",
-        "KKKKKKKKKKKKKK",
-        "KKKKKKKKKKKKK.",
-        ".KKKKKKKKKKK..",
-    },
-    BunnyBlink = {
-        "......W.W...",
-        "......WPWP..",
-        "......WPWP..",
-        ".....WWWWWW.",
-        ".....WWWWWW.",
-        "..WWWWWWWWP.",
-        ".WWWWWWWWW..",
-        "WWWWWWWWWW..",
-        ".WWWWWWWWW..",
-        "..WW...WW...",
-    },
-    GhostSleep = {
-        "...WWWW...",
-        "..WWWWWW..",
-        ".WWWWWWWW.",
-        ".WWWWWWWW.",
-        ".WKKWWKKW.",
-        ".WPWWWWPW.",
-        ".WWWWWWWW.",
-        ".WWWWWWWW.",
-        ".WWWWWWWW.",
-        ".WW.WW.WW.",
-    },
-    --// More pets
-    FoxA = {
-        "..........O.O.",
-        "..........OOO.",
-        ".........OOKOO",
-        "WW.......OWWWK",
-        "OOW...OOOOOWW.",
-        ".OOOOOOOOOOO..",
-        "..OOOOWWWOOO..",
-        "...OOOOOOOO...",
-        "...K.K..K.K...",
-        "...K.K..K.K...",
-    },
-    FoxB = {
-        "..........O.O.",
-        "..........OOO.",
-        ".........OOKOO",
-        "WW.......OWWWK",
-        "OOW...OOOOOWW.",
-        ".OOOOOOOOOOO..",
-        "..OOOOWWWOOO..",
-        "...OOOOOOOO...",
-        "....K.K.K.K...",
-        "...K..K..K.K..",
-    },
-    PuppyA = {
-        "..........BB..",
-        ".........BBBB.",
-        "........DBKBBK",
-        "........DBBBP.",
-        "B......BBBB...",
-        ".BBBBBBBBBB...",
-        ".BBBBBBBBBB...",
-        "..BBBBBBBB....",
-        "..B.B..B.B....",
-        "..B.B..B.B....",
-    },
-    PuppyB = {
-        "..........BB..",
-        ".........BBBB.",
-        "........DBKBBK",
-        "........DBBBP.",
-        "B......BBBB...",
-        ".BBBBBBBBBB...",
-        ".BBBBBBBBBB...",
-        "..BBBBBBBB....",
-        "...B.B.B.B....",
-        "..B...B..B.B..",
-    },
-    SlimeA = {
-        "....GGGG....",
-        "..GGGGGGGG..",
-        ".GGLLGGGGGG.",
-        ".GLLGGGGGGG.",
-        "GGGKGGGGKGGG",
-        "GGGKGGGGKGGG",
-        "GGPGGGGGGPGG",
-        "GGGGGGGGGGGG",
-        ".GGGGGGGGGG.",
-    },
-    SlimeB = {
-        "............",
-        "....GGGG....",
-        ".GGGGGGGGGG.",
-        "GGLLGGGGGGGG",
-        "GLLKGGGGKGGG",
-        "GGGKGGGGKGGG",
-        "GGPGGGGGGPGG",
-        "GGGGGGGGGGGG",
-        "GGGGGGGGGGGG",
-    },
-    --// Pixel pet
-    PetSit = {
-        "K.......K..",
-        "KK.....KK..",
-        "KPKKKKKPK..",
-        "KKKKKKKKK..",
-        "KKWKKKWKK..",
-        "KKKKPKKKK..",
-        ".KKKKKKK...",
-        ".KKKKKKK..K",
-        "KKKKKKKKK.K",
-        "KKKKKKKKKK.",
-        ".KK.K.KK...",
-    },
-    PetBlink = {
-        "K.......K..",
-        "KK.....KK..",
-        "KPKKKKKPK..",
-        "KKKKKKKKK..",
-        "KKKKKKKKK..",
-        "KKKKPKKKK..",
-        ".KKKKKKK...",
-        ".KKKKKKK..K",
-        "KKKKKKKKK.K",
-        "KKKKKKKKKK.",
-        ".KK.K.KK...",
-    },
-    PetSleep = {
-        "..K.K.........",
-        ".KKKKKKKKKK...",
-        "KKKKKKKKKKKK..",
-        "KKKKKKKKKKKKK.",
-        "KKKKKKKKKKKKKK",
-        "KKKKKKKKKKKKK.",
-        ".KKKKKKKKKKK..",
-    },
-    Bowl = {
-        ".FFFFFF.",
-        "BBBBBBBB",
-        ".BBBBBB.",
-        "..BBBB..",
-    },
-    Crown = {
-        "Y..Y..Y",
-        "YY.Y.YY",
-        "YYYYYYY",
-        "YRYBYRY",
-        "YYYYYYY",
-    },
 }
 
 --// Turns a whole sprite see-through (used for fading sprites in and out)
@@ -13876,6 +13664,66 @@ local KittyThemes = {
         Star = {240,255,150},
     },
 }
+SpriteRows.PartyHat = {
+    "....WWW....",
+    ".....W.....",
+    ".....P.....",
+    "....PPP....",
+    "....YYY....",
+    "...PPPPP...",
+    "...PPPPP...",
+    "..YYYYYYY..",
+    "..PPPPPPP..",
+    ".PPPPPPPPP.",
+    ".YYYYYYYYY.",
+    "WWWWWWWWWWW",
+}
+SpriteRows.Firework = {
+    "....A....",
+    ".A..A..A.",
+    "..A.A.A..",
+    "...ACA...",
+    "AAACCCAAA",
+    "...ACA...",
+    "..A.A.A..",
+    ".A..A..A.",
+    "....A....",
+}
+local P_Party = { P={150,80,230}, Y={255,205,80}, W={255,255,255} }
+KittyThemes["New Year"] = {
+    Colors = { Background={10,10,22}, Main={20,18,38}, Accent={255,205,80}, Outline={95,80,150}, Font={255,248,230},
+        Base={{0,60,40,110},{0.5,22,18,45},{1,10,10,22}}, Shine={Speed=0.6,Rot=28,Colors={{0,255,205,80},{0.33,255,255,255},{0.66,200,120,255},{1,255,205,80}}} },
+    Border = {{0,255,205,80},{0.33,255,250,220},{0.66,200,120,255},{1,255,205,80}},
+    Toppers = {
+        { Sprite = "PartyHat", Palette = P_Party, Side = "left", Px = 3, Anim = "bob" },
+        { Sprite = "Firework", Palette = { A={255,205,80}, C={255,255,255} }, Side = "right", Px = 3, Anim = "pulse" },
+    },
+    Corners = {
+        { Sprite = "Firework", Palette = { A={200,120,255}, C={255,255,255} } },
+        { Sprite = "Coin", Palette = { Y={255,205,80}, O={200,140,20}, W={255,255,200} } },
+    },
+    Sides = {
+        { Sprite = "Firework", Palette = { A={80,200,255}, C={255,255,255} } },
+        { Sprite = "PartyHat", Palette = { P={255,90,160}, Y={255,205,80}, W={255,255,255} } },
+    },
+    Ground = {
+        { Sprite = "PartyHat", Palette = P_Party },
+        { Sprite = "Coin", Palette = { Y={255,205,80}, O={200,140,20}, W={255,255,200} } },
+        { Sprite = "Firework", Palette = { A={255,90,160}, C={255,255,255} } },
+    },
+    Walker = { Frames = {"KittyA","KittyB"}, Palette = { K={24,20,36}, W={255,205,80}, P={200,120,255} }, Mode = "walk", Mirror = true },
+    GroundWalker = { Frames = {"PenguinA","PenguinB"}, Palette = { K={30,34,48}, W={245,248,255}, O={255,150,40}, R={255,205,80} } },
+    Bunting = { {255,205,80}, {225,230,240}, {190,120,255} },
+    Lights = true,
+    Particles = {
+        { Kind = "sparkle", Count = 20, Color = {255,215,110} },
+        { Kind = "flake", Count = 8, Color = {225,230,245} },
+        { Kind = "petal", Count = 10, Color = {200,120,255} },
+        { Kind = "petal", Count = 10, Color = {80,200,255} },
+    },
+    Star = {255,230,160},
+}
+
 --// Colours go into the normal theme table (not ThemeOrder, so the regular selector stays as it was)
 for Name, Def in KittyThemes do
     Library.Themes["Kitty " .. Name] = Def.Colors
@@ -15796,1540 +15644,13 @@ do
     end
 end
 
---// ===== Pixel pet (Cat / Dragon / Angel / Bunny / Ghost) ===== \\--
+--// Pets were removed. These stubs only stay so old scripts that call them don't error.
 do
-    local Pet = {
-        File = "Obsidian/pet.json",
-        Data = { Name = "Mochi", Color = "Black", Type = "Cat", XP = 0, Hunger = 80, Happy = 80, Enabled = true, Roam = false },
-        Colors = {
-            Black = {30, 26, 36}, White = {245, 242, 250}, Orange = {240, 150, 60}, Gray = {140, 140, 155},
-            Pink = {255, 170, 215}, Purple = {150, 90, 220}, Green = {80, 180, 90}, Blue = {80, 150, 255},
-            Red = {220, 60, 60}, Gold = {240, 195, 60}, Mint = {130, 230, 190},
-        },
-        ColorOrder = { "Black", "White", "Orange", "Gray", "Pink", "Purple", "Green", "Blue", "Red", "Gold", "Mint" },
-        --// Body = palette key that takes the chosen colour, Eye = key that gets a contrasting eye colour
-        Types = {
-            Cat = { Idle = { "PetSit", "PetBlink" }, Move = { "KittyA", "KittyB" }, MovePx = 2, Sleep = "PetSleep",
-                Body = "K", Eye = "W", Extra = { P = {255, 150, 200} }, HatX = 0.38, HatY = 4 },
-            Bunny = { Idle = { "BunnyA", "BunnyBlink" }, Move = { "BunnyA", "BunnyB" }, Sleep = nil, Hop = true, SideView = true,
-                Body = "W", Eye = "K", Extra = { P = {255, 160, 200} }, HatX = 0.62, HatY = 2 },
-            --// Dragon and Angel are drawn with smooth shapes (see Renderers below), not pixel sprites
-            Dragon = { Fly = true, Custom = "Dragon", Body = "K", Speed = 1.25 },
-            Angel = { Fly = true, Custom = "Angel", Body = "K" },
-            Ghost = { Fly = true, Idle = { "GhostA", "GhostB" }, Move = { "GhostA", "GhostB" }, Sleep = "GhostSleep",
-                Body = "W", Eye = "K", Extra = { P = {255, 160, 200} }, HatX = 0.5, HatY = 4 },
-            Fox = { Idle = { "FoxA", "FoxA" }, Move = { "FoxA", "FoxB" }, Sleep = nil, SideView = true, MovePx = 3,
-                Body = "O", Extra = { W = {255, 250, 245}, K = {35, 25, 25} }, HatX = 0.78, HatY = 2 },
-            Puppy = { Idle = { "PuppyA", "PuppyA" }, Move = { "PuppyA", "PuppyB" }, Sleep = nil, SideView = true, MovePx = 3,
-                Body = "B", Dark = "D", Extra = { K = {35, 25, 25}, P = {255, 120, 150} }, HatX = 0.78, HatY = 2 },
-            Penguin = { Idle = { "PenguinA", "PenguinB" }, Move = { "PenguinA", "PenguinB" }, Sleep = nil, MovePx = 3,
-                Body = "K", Extra = { W = {245, 248, 255}, O = {255, 150, 40}, R = {220, 40, 50} }, HatX = 0.5, HatY = 6 },
-            Frog = { Idle = { "FrogA", "FrogA" }, Move = { "FrogA", "FrogB" }, Sleep = nil, Hop = true, MovePx = 3,
-                Body = "G", Light = "L", Extra = { W = {255, 255, 255}, K = {20, 20, 20}, R = {200, 60, 70} }, HatX = 0.5, HatY = 4 },
-            Bat = { Fly = true, Idle = { "BatA", "BatB" }, Move = { "BatA", "BatB" }, Sleep = nil,
-                Body = "K", Extra = { R = {255, 70, 70} }, HatX = 0.5, HatY = 4 },
-            Slime = { Idle = { "SlimeA", "SlimeB" }, Move = { "SlimeA", "SlimeB" }, Sleep = nil, Hop = true, MovePx = 3,
-                Body = "G", Light = "L", Extra = { K = {20, 20, 30}, P = {255, 150, 190} }, HatX = 0.5, HatY = 6 },
-            Robot = { Idle = { "RobotA", "RobotA" }, Move = { "RobotA", "RobotB" }, Sleep = nil, MovePx = 3,
-                Body = "S", Dark = "D", Extra = { R = {255, 40, 80}, B = {0, 255, 200} }, HatX = 0.5, HatY = 8 },
-        },
-        TypeOrder = { "Cat", "Dragon", "Angel", "Bunny", "Ghost", "Fox", "Puppy", "Penguin", "Frog", "Bat", "Slime", "Robot" },
-        Lines = { "meow!", "purr~", "nya~", "<3", "mrrp?", "hehe", "yay!" },
-    }
-    Library.Pet = Pet
-    Library.ThemesBuild = "dragon-v2 / seraph-v2"
-
-    pcall(function()
-        if isfile and readfile and isfile(Pet.File) then
-            for Key, Value in game:GetService("HttpService"):JSONDecode(readfile(Pet.File)) do
-                Pet.Data[Key] = Value
-            end
-        end
-    end)
-    if not Pet.Types[Pet.Data.Type] then
-        Pet.Data.Type = "Cat"
+    local function Nothing() end
+    for _, Name in { "PetPet", "FeedPet", "SetPetEnabled", "ResetPetLevel", "SetPetRoam", "SetPetType", "SetPetColor", "SetPetName" } do
+        Library[Name] = Nothing
     end
-
-    function Pet.Save()
-        pcall(function()
-            if writefile then
-                if makefolder and isfolder and not isfolder("Obsidian") then
-                    makefolder("Obsidian")
-                end
-                writefile(Pet.File, game:GetService("HttpService"):JSONEncode(Pet.Data))
-            end
-        end)
-    end
-
-    function Pet.Level()
-        return math.floor((Pet.Data.XP or 0) / 25) + 1
-    end
-
-    function Pet.Def()
-        return Pet.Types[Pet.Data.Type] or Pet.Types.Cat
-    end
-
-    --// colours for the current type + chosen colour
-    function Pet.Palette()
-        local Def = Pet.Def()
-        local Body = Pet.Colors[Pet.Data.Color] or Pet.Colors.Black
-        local Palette = {}
-        for Key, Value in Def.Extra or {} do
-            Palette[Key] = Value
-        end
-        Palette[Def.Body] = Body
-        local Bright = (0.299 * Body[1] + 0.587 * Body[2] + 0.114 * Body[3]) / 255 > 0.6
-        if Def.Eye then
-            Palette[Def.Eye] = Bright and {40, 30, 50} or {255, 255, 255}
-        end
-        if Def.Dark then
-            Palette[Def.Dark] = { math.floor(Body[1] * 0.65), math.floor(Body[2] * 0.65), math.floor(Body[3] * 0.65) }
-        end
-        if Def.Light then
-            Palette[Def.Light] = { math.floor(Body[1] * 0.55 + 255 * 0.45), math.floor(Body[2] * 0.55 + 255 * 0.45), math.floor(Body[3] * 0.55 + 255 * 0.45) }
-        end
-        if Def.Wing then
-            Palette[Def.Wing] = { math.floor(Body[1] * 0.6), math.floor(Body[2] * 0.6), math.floor(Body[3] * 0.6) }
-        end
-        if Def.Belly then
-            Palette[Def.Belly] = { math.floor(Body[1] * 0.4 + 255 * 0.6), math.floor(Body[2] * 0.4 + 225 * 0.6), math.floor(Body[3] * 0.4 + 150 * 0.6) }
-        end
-        return Palette
-    end
-
-    function Pet.Despawn()
-        for _, Key in { "Connection", "InputConnection" } do
-            if Pet[Key] then
-                Pet[Key]:Disconnect()
-                Pet[Key] = nil
-            end
-        end
-        if Pet.Gui then
-            Pet.Gui:Destroy()
-            Pet.Gui = nil
-        end
-        Pet.CustomObj = nil
-    end
-
-    function Pet.Bubble(Text, Duration)
-        if Pet.BubbleLabel then
-            Pet.BubbleLabel.Text = Text
-            Pet.BubbleLabel.Visible = true
-            Pet.BubbleUntil = os.clock() + (Duration or 1.6)
-        end
-    end
-
-    --// ===== Smooth (non-pixel) pets ===== \\--
-    local Renderers = {}
-    Pet.Renderers = Renderers
-    local Round = UDim.new(1, 0)
-
-    local function Part(Parent, Width, Height, Color, ZIndex, Radius)
-        local Frame = Instance.new("Frame")
-        Frame.AnchorPoint = Vector2.new(0.5, 0.5)
-        Frame.Size = UDim2.fromOffset(Width, Height)
-        Frame.BackgroundColor3 = Color
-        Frame.BorderSizePixel = 0
-        Frame.ZIndex = ZIndex
-        Frame.Parent = Parent
-        if Radius then
-            local Corner = Instance.new("UICorner")
-            Corner.CornerRadius = Radius
-            Corner.Parent = Frame
-        end
-        return Frame
-    end
-
-    --// a zero-size frame used as a rotation point (children rotate around it)
-    local function Pivot(Parent, X, Y, ZIndex)
-        local Frame = Instance.new("Frame")
-        Frame.BackgroundTransparency = 1
-        Frame.Size = UDim2.fromOffset(0, 0)
-        Frame.Position = UDim2.fromOffset(X, Y)
-        Frame.ZIndex = ZIndex
-        Frame.Parent = Parent
-        return Frame
-    end
-
-    --// moves a chain of nodes (hair / whiskers / mane strands) so it flows like it's in the wind
-    local function FlowStrand(Strand, Now, Wave, Speed)
-        local X, Y = Strand.X, Strand.Y
-        for Index, Node in Strand.Nodes do
-            local Angle = math.rad(Strand.Angle + math.sin(Now * (Speed or 4) - Index * 0.7 + Strand.Phase) * Wave * (Index / #Strand.Nodes))
-            X += math.cos(Angle) * Strand.Step
-            Y += math.sin(Angle) * Strand.Step
-            Node.Position = UDim2.fromOffset(X, Y)
-        end
-    end
-
-    local function MakeStrand(Parent, X, Y, Angle, Count, Step, StartSize, EndSize, StartColor, EndColor, ZIndex, Phase)
-        local Strand = { X = X, Y = Y, Angle = Angle, Step = Step, Phase = Phase or 0, Nodes = {} }
-        for Index = 1, Count do
-            local K = (Index - 1) / math.max(1, Count - 1)
-            local Size = StartSize + (EndSize - StartSize) * K
-            local Node = Part(Parent, Size, Size, StartColor:Lerp(EndColor, K), ZIndex, Round)
-            Node.BackgroundTransparency = K * 0.45
-            Strand.Nodes[Index] = Node
-        end
-        return Strand
-    end
-
-    --// Eastern serpent dragon: sleek scaled body that follows the head's path, glowing mane, horns, whiskers and a pearl
-    function Renderers.Dragon(Container, Palette, Scale)
-        local Body = KittyRGB(Palette.K)
-        local Black, White = Color3.new(0, 0, 0), Color3.new(1, 1, 1)
-        local Dark = Body:Lerp(Black, 0.45)
-        local Light = Body:Lerp(White, 0.3)
-        local Belly = Body:Lerp(Color3.fromRGB(255, 228, 160), 0.7)
-        local Mane = Color3.fromRGB(255, 120, 40):Lerp(Body, 0.15)
-        local Gold = Color3.fromRGB(255, 214, 110)
-        local Glow = Mane:Lerp(White, 0.35)
-
-        local Root = Instance.new("Frame")
-        Root.BackgroundTransparency = 1
-        Root.Size = UDim2.fromScale(1, 1)
-        Root.ZIndex = 51
-        Root.Parent = Container
-
-        --// body: tapered round segments with shading, scale plates, a belly stripe, alternating spines and a soft glow
-        local Count = 24
-        local Spacing = 5.5 * Scale
-        local Segments = {}
-        for Index = 1, Count do
-            local K = Index / Count
-            local Size = (14 * (1 - K ^ 1.4) + 3.5) * Scale
-            if Index <= 2 then
-                Size *= 0.85
-            end
-            local Z = 60 + (Count - Index) * 4
-            local Seg = { Size = Size }
-            if Index % 3 == 1 then
-                Seg.Halo = Part(Root, Size * 2.3, Size * 2.3, Glow, 52, Round)
-                Seg.Halo.BackgroundTransparency = 0.9
-            end
-            Seg.Main = Part(Root, Size, Size, White, Z + 1, Round)
-            local Shade = Instance.new("UIGradient")
-            Shade.Rotation = 90
-            Shade.Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, Light),
-                ColorSequenceKeypoint.new(0.55, Body),
-                ColorSequenceKeypoint.new(1, Dark),
-            })
-            Shade.Parent = Seg.Main
-            local Stroke = Instance.new("UIStroke")
-            Stroke.Color = Dark
-            Stroke.Thickness = 1.2
-            Stroke.Parent = Seg.Main
-            Seg.Plate = Part(Root, Size * 0.5, Size * 0.5, Light, Z + 2, Round)
-            Seg.Plate.BackgroundTransparency = 0.4
-            Seg.Belly = Part(Root, Size * 0.75, Size * 0.3, Belly, Z + 2, Round)
-            local Tall = Index % 2 == 0
-            Seg.Spine = Part(Root, Size * (Tall and 0.26 or 0.18) + 1, Size * (Tall and 0.8 or 0.5), Mane, Z, Round)
-            Segments[Index] = Seg
-        end
-
-        --// four legs with golden claws
-        local Legs = {}
-        for _, SegIndex in { 5, 14 } do
-            for _, Side in { -1, 1 } do
-                local Z = 60 + (Count - SegIndex) * 4
-                table.insert(Legs, {
-                    Seg = SegIndex, Side = Side,
-                    Upper = Part(Root, 4 * Scale, 9 * Scale, Dark, Z, Round),
-                    Claw = Part(Root, 6 * Scale, 3 * Scale, Gold, Z, Round),
-                })
-            end
-        end
-
-        --// flowing flame tuft on the tail
-        local TailStrands = {}
-        for Index = 1, 5 do
-            TailStrands[Index] = MakeStrand(Root, 0, 0, 0, 5, 3.2 * Scale, 5 * Scale, 2 * Scale, Mane, Glow, 55, Index)
-        end
-
-        --// pearl with an orbiting spark
-        local PearlGlow = Part(Root, 24 * Scale, 24 * Scale, Color3.fromRGB(150, 230, 255), 300, Round)
-        PearlGlow.BackgroundTransparency = 0.8
-        local Pearl = Part(Root, 11 * Scale, 11 * Scale, White, 301, Round)
-        local PearlGradient = Instance.new("UIGradient")
-        PearlGradient.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 220, 255))
-        PearlGradient.Parent = Pearl
-        local Spark = Part(Root, 3 * Scale, 3 * Scale, White, 302, Round)
-
-        --// embers that drift off the mane
-        local Embers = {}
-        for Index = 1, 12 do
-            local Ember = Part(Root, 2.5 * Scale, 2.5 * Scale, Glow, 299, Round)
-            Ember.Visible = false
-            Embers[Index] = { Frame = Ember, Born = -10, X = 0, Y = 0, DX = 0 }
-        end
-        local NextEmber, LastEmber = 1, 0
-
-        --// heads (built once facing each way)
-        local function BuildHead(Sign)
-            local Holder = Pivot(Root, 0, 0, 200)
-            local Scaler = Instance.new("UIScale")
-            Scaler.Scale = Scale
-            Scaler.Parent = Holder
-            local Head = { Holder = Holder, Mane = {}, Whiskers = {} }
-
-            local HeadGlow = Part(Holder, 48, 36, Glow, 200, Round)
-            HeadGlow.BackgroundTransparency = 0.88
-            for Index = 1, 6 do
-                local Angle = (Sign == 1 and 180 or 0) + Sign * (-45 + Index * 14)
-                Head.Mane[Index] = MakeStrand(Holder, -7 * Sign, -7 + Index * 2.5, Angle, 5, 3.4, 7, 3, Mane, Glow, 201, Index)
-            end
-            --// two swept-back horns, each a curved chain
-            for HornIndex, Start in { { -4, -8, -150 }, { -8, -6, -165 } } do
-                local X, Y = Start[1] * Sign, Start[2]
-                local Angle = Sign == 1 and Start[3] or (-180 - Start[3])
-                for Node = 1, 5 do
-                    local Size = 4.2 - Node * 0.5
-                    local Bit = Part(Holder, Size, Size, Gold:Lerp(Color3.fromRGB(255, 245, 220), Node / 5), 203, Round)
-                    Bit.Position = UDim2.fromOffset(X, Y)
-                    X += math.cos(math.rad(Angle)) * 2.8
-                    Y += math.sin(math.rad(Angle)) * 2.8
-                    Angle += Sign * (HornIndex == 1 and 9 or 6)
-                end
-            end
-            for Index = 1, 3 do
-                local Spike = Part(Holder, 2, 6, Gold, 203, Round)
-                Spike.Position = UDim2.fromOffset(-5 * Sign, 3 + Index * 2)
-                Spike.Rotation = Sign * (60 + Index * 10)
-            end
-
-            local Skull = Part(Holder, 20, 14, White, 204, UDim.new(0, 7))
-            Skull.Position = UDim2.fromOffset(-1 * Sign, 0)
-            local SkullShade = Instance.new("UIGradient")
-            SkullShade.Rotation = 90
-            SkullShade.Color = ColorSequence.new(Light, Dark)
-            SkullShade.Parent = Skull
-            local SkullStroke = Instance.new("UIStroke")
-            SkullStroke.Color = Dark
-            SkullStroke.Parent = Skull
-
-            local Snout = Part(Holder, 19, 8, White, 205, UDim.new(0, 4))
-            Snout.Position = UDim2.fromOffset(11 * Sign, 1)
-            local SnoutShade = Instance.new("UIGradient")
-            SnoutShade.Rotation = 90
-            SnoutShade.Color = ColorSequence.new(Light, Body)
-            SnoutShade.Parent = Snout
-            local NoseTip = Part(Holder, 5, 5, Light, 206, Round)
-            NoseTip.Position = UDim2.fromOffset(19 * Sign, 0)
-            local Nostril = Part(Holder, 2, 2, Dark, 207, Round)
-            Nostril.Position = UDim2.fromOffset(19 * Sign, -1)
-
-            Head.Jaw = Pivot(Holder, 2 * Sign, 5, 204)
-            local Jaw = Part(Head.Jaw, 16, 5, Belly, 204, UDim.new(0, 2))
-            Jaw.Position = UDim2.fromOffset(8 * Sign, 1)
-            for _, X in { 12, 16 } do
-                local Tooth = Part(Holder, 2, 3, White, 206)
-                Tooth.Position = UDim2.fromOffset(X * Sign, 5)
-            end
-
-            local Brow = Part(Holder, 12, 3, Dark, 207, Round)
-            Brow.Position = UDim2.fromOffset(3 * Sign, -6)
-            Brow.Rotation = Sign * -10
-            local EyeGlow = Part(Holder, 11, 8, Color3.fromRGB(255, 230, 90), 205, Round)
-            EyeGlow.Position = UDim2.fromOffset(5 * Sign, -3)
-            EyeGlow.BackgroundTransparency = 0.7
-            Head.EyeGlow = EyeGlow
-            local Socket = Part(Holder, 7, 5, Dark, 206, Round)
-            Socket.Position = UDim2.fromOffset(4 * Sign, -3)
-            Head.Socket = Socket
-            Head.Iris = Part(Holder, 5, 3, Color3.fromRGB(255, 230, 90), 207, Round)
-            Head.Iris.Position = UDim2.fromOffset(5 * Sign, -3)
-            Head.Pupil = Part(Holder, 1, 3, Black, 208)
-            Head.Pupil.Position = UDim2.fromOffset(5 * Sign, -3)
-
-            for Index = 1, 2 do
-                Head.Whiskers[Index] = MakeStrand(Holder, 19 * Sign, 2 + Index, (Sign == 1 and 150 or 30) + Sign * Index * 15, 8, 3, 2.4, 1.2, Gold, Gold, 209, Index * 2)
-            end
-            return Head
-        end
-        local Heads = { [1] = BuildHead(1), [-1] = BuildHead(-1) }
-
-        local History = {}
-        local Renderer = { Root = Root }
-        function Renderer.Reset()
-            table.clear(History)
-        end
-
-        local function Deg(Vector)
-            return math.deg(math.atan2(Vector.Y, Vector.X))
-        end
-
-        function Renderer.Update(Now, _, State, Moving, FacingLeft, X, Y)
-            local Sign = FacingLeft and -1 or 1
-            local Sleeping = State == "sleep"
-            local HeadPos = Vector2.new(X, Y - 18 * Scale)
-            if not Moving and not Sleeping then
-                --// idle: glide in a lazy figure-8 so the long body trails behind
-                HeadPos += Vector2.new(math.sin(Now * 0.9) * 34 * Scale, math.sin(Now * 1.8) * 12 * Scale)
-            end
-            if not History[1] or (HeadPos - History[1]).Magnitude > 0.6 then
-                table.insert(History, 1, HeadPos)
-                if #History > 800 then
-                    table.remove(History)
-                end
-            end
-            local Velocity = HeadPos - (History[4] or HeadPos)
-            if math.abs(Velocity.X) > 0.4 then
-                Sign = Velocity.X < 0 and -1 or 1
-            end
-
-            --// place every segment along the path the head travelled
-            local Points = History
-            local Walked, Cursor = 0, 1
-            local Previous = HeadPos
-            local Amp = (Sleeping and 0.4 or (Moving and 3 or 1.8)) * Scale
-            for Index, Seg in Segments do
-                local Target = Index * Spacing
-                while Cursor < #Points and Walked + (Points[Cursor + 1] - Points[Cursor]).Magnitude < Target do
-                    Walked += (Points[Cursor + 1] - Points[Cursor]).Magnitude
-                    Cursor += 1
-                end
-                local Spot
-                if Cursor < #Points then
-                    local A, B = Points[Cursor], Points[Cursor + 1]
-                    local Length = (B - A).Magnitude
-                    Spot = A:Lerp(B, Length > 0 and (Target - Walked) / Length or 0)
-                else
-                    Spot = Points[#Points] + Vector2.new(-Sign * (Target - Walked), 0)
-                end
-                local Tangent = Previous - Spot
-                Tangent = Tangent.Magnitude > 0.01 and Tangent.Unit or Vector2.new(Sign, 0)
-                local Normal = Vector2.new(-Tangent.Y, Tangent.X)
-                if Normal.Y > 0 then
-                    Normal = -Normal
-                end
-                Spot += Normal * math.sin(Now * 5 - Index * 0.6) * Amp * math.min(1, Index / 4)
-                Previous = Spot
-                Seg.Spot, Seg.Normal, Seg.Tangent = Spot, Normal, Tangent
-
-                Seg.Main.Position = UDim2.fromOffset(Spot.X, Spot.Y)
-                if Seg.Halo then
-                    Seg.Halo.Position = Seg.Main.Position
-                    Seg.Halo.BackgroundTransparency = 0.88 + math.sin(Now * 3 + Index) * 0.04
-                end
-                local PlateSpot = Spot + Normal * (Seg.Size * 0.12)
-                Seg.Plate.Position = UDim2.fromOffset(PlateSpot.X, PlateSpot.Y)
-                local BellySpot = Spot - Normal * (Seg.Size * 0.3)
-                Seg.Belly.Position = UDim2.fromOffset(BellySpot.X, BellySpot.Y)
-                Seg.Belly.Rotation = Deg(Tangent)
-                local SpineSpot = Spot + Normal * (Seg.Size * 0.55)
-                Seg.Spine.Position = UDim2.fromOffset(SpineSpot.X, SpineSpot.Y)
-                Seg.Spine.Rotation = Deg(Normal) - 90 + math.sin(Now * 6 + Index) * 6
-            end
-
-            for _, Leg in Legs do
-                local Seg = Segments[Leg.Seg]
-                local Swing = Moving and math.sin(Now * 9 + Leg.Seg + Leg.Side) * 4 * Scale or 0
-                local Hip = Seg.Spot - Seg.Normal * (Seg.Size * 0.55) + Seg.Tangent * (Leg.Side * 3 * Scale + Swing)
-                Leg.Upper.Position = UDim2.fromOffset(Hip.X, Hip.Y)
-                Leg.Upper.Rotation = Deg(Seg.Normal) - 90 + Swing * 4
-                local Foot = Hip - Seg.Normal * (5 * Scale)
-                Leg.Claw.Position = UDim2.fromOffset(Foot.X, Foot.Y)
-                Leg.Claw.Rotation = Deg(Seg.Tangent)
-            end
-
-            local Last = Segments[Count]
-            for Index, Strand in TailStrands do
-                Strand.X, Strand.Y = Last.Spot.X, Last.Spot.Y
-                Strand.Angle = Deg(-Last.Tangent) + (Index - 3) * 16
-                FlowStrand(Strand, Now, 30, 5)
-            end
-
-            --// head
-            local Head = Heads[Sign]
-            Head.Holder.Visible = true
-            Heads[-Sign].Holder.Visible = false
-            Head.Holder.Position = UDim2.fromOffset(HeadPos.X, HeadPos.Y)
-            local Older = History[math.min(#History, 8)] or HeadPos
-            Head.Holder.Rotation = math.clamp((HeadPos.Y - Older.Y) * 2, -25, 25) * Sign
-            for _, Strand in Head.Mane do
-                FlowStrand(Strand, Now, Sleeping and 8 or 28, 5)
-            end
-            for _, Strand in Head.Whiskers do
-                FlowStrand(Strand, Now, Sleeping and 6 or 22, 3)
-            end
-            Head.Jaw.Rotation = Sign * ((State == "happy" and 22) or (Sleeping and 0) or (3 + math.sin(Now * 2) * 3))
-            Head.Iris.Visible = not Sleeping
-            Head.Pupil.Visible = not Sleeping
-            Head.Socket.Size = Sleeping and UDim2.fromOffset(7, 2) or UDim2.fromOffset(7, 5)
-            Head.EyeGlow.BackgroundTransparency = Sleeping and 1 or (0.65 + math.sin(Now * 4) * 0.1)
-
-            --// embers from the mane
-            if not Sleeping and Now - LastEmber > 0.09 then
-                LastEmber = Now
-                local Ember = Embers[NextEmber]
-                NextEmber = NextEmber % #Embers + 1
-                Ember.Born = Now
-                Ember.X = HeadPos.X - Sign * 10 * Scale + math.random(-4, 4)
-                Ember.Y = HeadPos.Y - 4 * Scale + math.random(-4, 4)
-                Ember.DX = -Sign * math.random(6, 16)
-            end
-            for _, Ember in Embers do
-                local Age = (Now - Ember.Born) / 0.8
-                local Alive = Age >= 0 and Age < 1
-                Ember.Frame.Visible = Alive
-                if Alive then
-                    Ember.Frame.Position = UDim2.fromOffset(Ember.X + Ember.DX * Age, Ember.Y - Age * 18 * Scale)
-                    Ember.Frame.BackgroundTransparency = Age
-                end
-            end
-
-            local PearlSpot = Sleeping and (HeadPos + Vector2.new(Sign * 26 * Scale, 8 * Scale))
-                or (HeadPos + Vector2.new(Sign * 36 * Scale, -6 * Scale + math.sin(Now * 2) * 6))
-            Pearl.Position = UDim2.fromOffset(PearlSpot.X, PearlSpot.Y)
-            PearlGlow.Position = Pearl.Position
-            PearlGlow.BackgroundTransparency = 0.75 + math.sin(Now * 3) * 0.1
-            PearlGradient.Rotation = (Now * 120) % 360
-            Spark.Position = UDim2.fromOffset(PearlSpot.X + math.cos(Now * 4) * 9 * Scale, PearlSpot.Y + math.sin(Now * 4) * 4 * Scale)
-        end
-
-        return Renderer
-    end
-
-    --// Seraphim: six long radiant wings fanned like a crest, ring-and-cross halo, tall glowing figure,
-    --// hanging chains with sunbursts, god rays and a soft aura. Wings still beat, slow and majestic.
-    function Renderers.Seraph(Container, Palette, Scale)
-        local Ivory = Color3.fromRGB(255, 240, 215)
-        local Glow = Color3.fromRGB(255, 214, 150)
-        local Shadow = Color3.fromRGB(150, 120, 90)
-        local Hair = KittyRGB(Palette.K):Lerp(Ivory, 0.7)
-
-        local Root = Instance.new("Frame")
-        Root.BackgroundTransparency = 1
-        Root.Size = UDim2.fromScale(1, 1)
-        Root.ZIndex = 51
-        Root.Parent = Container
-
-        local Holder = Pivot(Root, 0, 0, 52)
-        local Scaler = Instance.new("UIScale")
-        Scaler.Scale = Scale * 1.35
-        Scaler.Parent = Holder
-
-        local function Fade(Frame, From, To, Rotation)
-            local Gradient = Instance.new("UIGradient")
-            Gradient.Rotation = Rotation or 0
-            Gradient.Transparency = NumberSequence.new(From, To)
-            Gradient.Parent = Frame
-            return Gradient
-        end
-
-        --// soft aura + slowly turning god rays
-        local Auras = {}
-        for Index, Spec in ipairs({ { 170, 0.94 }, { 120, 0.91 }, { 74, 0.86 } }) do
-            local Aura = Part(Holder, Spec[1], Spec[1], Glow, 52, Round)
-            Aura.Position = UDim2.fromOffset(0, -10)
-            Aura.BackgroundTransparency = Spec[2]
-            Auras[Index] = { Aura, Spec[2] }
-        end
-        local Rays = Pivot(Holder, 0, -10, 52)
-        for Index = 1, 16 do
-            local RayPivot = Pivot(Rays, 0, 0, 52)
-            RayPivot.Rotation = Index * 22.5
-            local Ray = Part(RayPivot, 1.5, 70, Glow, 52, Round)
-            Ray.Position = UDim2.fromOffset(0, -40)
-            Fade(Ray, 0.55, 1, 270)
-        end
-
-        --// wings: three pairs, each a fan of long primaries with a layer of shorter coverts on top
-        local Wings = {}
-        local function MakeWing(Side, Base, Length, Z, Amp, Phase)
-            local Shoulder = Pivot(Holder, Side * 4, -6, Z)
-            local Feathers = {}
-            local function Layer(Count, Scale2, Width, Spread, LayerZ, Opacity)
-                for Index = 1, Count do
-                    local K = (Index - 1) / math.max(1, Count - 1)
-                    local FeatherPivot = Pivot(Shoulder, 0, 0, LayerZ)
-                    local FeatherLength = Length * Scale2 * (1 - K * 0.45)
-                    local Feather = Part(FeatherPivot, FeatherLength, Width * (1 - K * 0.3), Ivory, LayerZ, Round)
-                    Feather.Position = UDim2.fromOffset(Side * FeatherLength / 2, 0)
-                    local Gradient = Instance.new("UIGradient")
-                    Gradient.Rotation = Side == 1 and 0 or 180
-                    Gradient.Color = ColorSequence.new({
-                        ColorSequenceKeypoint.new(0, Shadow:Lerp(Ivory, 0.5)),
-                        ColorSequenceKeypoint.new(0.5, Ivory),
-                        ColorSequenceKeypoint.new(1, Glow),
-                    })
-                    Gradient.Transparency = NumberSequence.new({
-                        NumberSequenceKeypoint.new(0, Opacity),
-                        NumberSequenceKeypoint.new(0.75, Opacity + 0.05),
-                        NumberSequenceKeypoint.new(1, 0.85),
-                    })
-                    Gradient.Parent = Feather
-                    table.insert(Feathers, { Pivot = FeatherPivot, Fan = (K - 0.5) * Spread })
-                end
-            end
-            Layer(9, 1, 5, 34, Z, 0.05)          --// long primaries
-            Layer(6, 0.5, 6, 30, Z + 1, 0)       --// short coverts on top
-            table.insert(Wings, { Pivot = Shoulder, Side = Side, Base = Base, Amp = Amp, Phase = Phase, Feathers = Feathers })
-        end
-        for _, Side in { -1, 1 } do
-            MakeWing(Side, -52, 70, 54, 7, 0)    --// upper pair, raised high
-            MakeWing(Side, 34, 58, 56, 6, 0.3)   --// lower pair, sweeping down
-            MakeWing(Side, -8, 82, 58, 11, 0.15) --// big middle pair
-        end
-
-        --// ring-and-cross halo (the inner ring turns like a spinning sphere)
-        local HaloCenter = Pivot(Holder, 0, -26, 61)
-        local Ring = Part(HaloCenter, 28, 28, Glow, 61, Round)
-        Ring.BackgroundTransparency = 1
-        local RingStroke = Instance.new("UIStroke")
-        RingStroke.Color = Glow
-        RingStroke.Thickness = 1.5
-        RingStroke.Parent = Ring
-        local Spinner = Part(HaloCenter, 28, 28, Glow, 61, Round)
-        Spinner.BackgroundTransparency = 1
-        local SpinnerStroke = Instance.new("UIStroke")
-        SpinnerStroke.Color = Glow
-        SpinnerStroke.Thickness = 1
-        SpinnerStroke.Parent = Spinner
-        local CrossH = Part(HaloCenter, 38, 1, Glow, 61)
-        local CrossV = Part(HaloCenter, 1, 38, Glow, 61)
-        Fade(CrossH, 0, 0.9, 0)
-        Fade(CrossV, 0, 0.9, 90)
-        for Index = 1, 10 do
-            local SpikePivot = Pivot(HaloCenter, 0, 0, 61)
-            SpikePivot.Rotation = Index * 36
-            local Spike = Part(SpikePivot, 1, 5, Glow, 61)
-            Spike.Position = UDim2.fromOffset(0, -17)
-        end
-        local HaloDot = Part(HaloCenter, 4, 4, Color3.new(1, 1, 1), 62, Round)
-
-        --// the figure: long hair, tall flowing robe fading into light, glowing face
-        local HairBack = Part(Holder, 14, 40, Hair, 59, UDim.new(0, 6))
-        HairBack.Position = UDim2.fromOffset(0, 6)
-        Fade(HairBack, 0, 1, 90)
-        local Torso = Part(Holder, 11, 18, Ivory, 62, UDim.new(0, 5))
-        Torso.Position = UDim2.fromOffset(0, 6)
-        local Skirt = {}
-        for Index, Spec in ipairs({ { 15, 22, 22 }, { 20, 26, 38 }, { 24, 26, 54 } }) do
-            local Piece = Part(Holder, Spec[1], Spec[2], Ivory, 61 - Index, UDim.new(0, 6))
-            Piece.Position = UDim2.fromOffset(0, Spec[3])
-            Fade(Piece, 0.05 + Index * 0.1, 0.6 + Index * 0.13, 90)
-            Skirt[Index] = Piece
-        end
-        for _, Side in { -1, 1 } do
-            local Arm = Part(Holder, 3, 16, Ivory, 63, Round)
-            Arm.Position = UDim2.fromOffset(Side * 6, 9)
-            Arm.Rotation = Side * 12
-        end
-        local FaceGlow = Part(Holder, 26, 26, Glow, 60, Round)
-        FaceGlow.Position = UDim2.fromOffset(0, -8)
-        FaceGlow.BackgroundTransparency = 0.8
-        local HeadFrame = Part(Holder, 11, 13, Ivory, 64, Round)
-        HeadFrame.Position = UDim2.fromOffset(0, -8)
-        local Eyes = {}
-        for Index, Side in { -1, 1 } do
-            local Eye = Part(Holder, 3, 1, Color3.fromRGB(255, 250, 220), 65)
-            Eye.Position = UDim2.fromOffset(Side * 2, -8)
-            Eyes[Index] = Eye
-        end
-        for Index = -1, 1 do
-            local Point = Part(Holder, 2, 5, Glow, 65, Round)
-            Point.Position = UDim2.fromOffset(Index * 3, -16 - (Index == 0 and 1 or 0))
-        end
-
-        --// hanging chains with little sunbursts
-        local Chains = {}
-        for Index, Spec in ipairs({ { -18, 26 }, { -10, 36 }, { 10, 32 }, { 19, 24 } }) do
-            local Chain = { X = Spec[1], Length = Spec[2], Beads = {}, Phase = Index }
-            for Bead = 1, 7 do
-                Chain.Beads[Bead] = Part(Holder, 1.5, 1.5, Glow, 60, Round)
-            end
-            Chain.Sun = Pivot(Holder, 0, 0, 60)
-            Part(Chain.Sun, 5, 5, Glow, 60, Round)
-            for Ray = 1, 8 do
-                local RayPivot = Pivot(Chain.Sun, 0, 0, 60)
-                RayPivot.Rotation = Ray * 45
-                local Bit = Part(RayPivot, 1, 3, Glow, 60)
-                Bit.Position = UDim2.fromOffset(0, -5)
-            end
-            Chains[Index] = Chain
-        end
-
-        --// drifting light motes
-        local Motes = {}
-        for Index = 1, 12 do
-            Motes[Index] = { Part(Holder, 2, 2, Color3.fromRGB(255, 245, 210), 66, Round), math.random() * 6.28, math.random(20, 70), math.random() }
-        end
-
-        local Renderer = { Root = Root }
-        function Renderer.Reset() end
-
-        --// a wingbeat: strong downstroke, slow recovery
-        local function Beat(Progress)
-            if Progress < 0.4 then
-                local K = Progress / 0.4
-                return 1 - (1 - K) * (1 - K)
-            end
-            local K = (Progress - 0.4) / 0.6
-            return 1 - K * K * (3 - 2 * K)
-        end
-
-        function Renderer.Update(Now, _, State, Moving, _, X, Y)
-            local Sleeping = State == "sleep"
-            Holder.Position = UDim2.fromOffset(X, Y - 40 * Scale)
-            local Rate = State == "happy" and 1.8 or (Moving and 1.3 or 0.75)
-            for _, Wing in Wings do
-                local Down = Beat((Now * Rate + Wing.Phase) % 1)
-                local Angle = Sleeping and (Wing.Base * 0.35 + 50) or (Wing.Base + (Down * 2 - 1) * Wing.Amp)
-                Wing.Pivot.Rotation = Wing.Side * Angle
-                local Spread = Sleeping and 0.3 or (0.92 + 0.08 * Down)
-                for Index, Feather in Wing.Feathers do
-                    local Ripple = Sleeping and 0 or math.sin(Now * Rate * math.pi * 2 - Index * 0.35) * 1.5
-                    Feather.Pivot.Rotation = Wing.Side * (Feather.Fan * Spread + Ripple)
-                end
-            end
-
-            local Pulse = math.sin(Now * 1.6)
-            for _, Aura in Auras do
-                Aura[1].BackgroundTransparency = math.min(1, Aura[2] + Pulse * 0.02 + (Sleeping and 0.05 or 0))
-            end
-            Rays.Rotation = (Now * 8) % 360
-            Spinner.Size = UDim2.fromOffset(math.max(1, math.abs(math.cos(Now * 0.9)) * 28), 28)
-            HaloCenter.Rotation = math.sin(Now * 0.5) * 6
-            HaloCenter.Position = UDim2.fromOffset(0, -26 + math.sin(Now * 1.2) * 1.5)
-            HaloDot.BackgroundTransparency = 0.2 + (Pulse + 1) * 0.2
-            FaceGlow.BackgroundTransparency = 0.78 + Pulse * 0.05
-            for Index, Piece in Skirt do
-                Piece.Rotation = math.sin(Now * 1.3 + Index * 0.6) * (Index * 1.5)
-            end
-            for _, Eye in Eyes do
-                Eye.BackgroundTransparency = Sleeping and 0.7 or 0
-            end
-
-            for _, Chain in Chains do
-                local Sway = math.sin(Now * 1.4 + Chain.Phase) * 3
-                for Bead, Frame in Chain.Beads do
-                    local K = Bead / #Chain.Beads
-                    Frame.Position = UDim2.fromOffset(Chain.X + Sway * K, 4 + Chain.Length * K)
-                end
-                Chain.Sun.Position = UDim2.fromOffset(Chain.X + Sway, 8 + Chain.Length)
-                Chain.Sun.Rotation = (Now * 40 + Chain.Phase * 20) % 360
-            end
-
-            for _, Mote in Motes do
-                local Progress = (Now * 0.12 + Mote[4]) % 1
-                Mote[1].Position = UDim2.fromOffset(math.cos(Mote[2] + Now * 0.3) * Mote[3], 40 - Progress * 110)
-                Mote[1].BackgroundTransparency = Progress
-            end
-        end
-
-        return Renderer
-    end
-
-    --// Angel: starts as a Newbie Angel, becomes a six-winged Seraphim when its Holy Power is full
-    function Renderers.Angel(Container, Palette, Scale, Seraph)
-        if Seraph and Renderers.Seraph then
-            return Renderers.Seraph(Container, Palette, Scale)
-        end
-        local Hair = KittyRGB(Palette.K)
-        local White = Color3.new(1, 1, 1)
-        local Gold = Color3.fromRGB(255, 214, 100)
-        local Robe = Seraph and Color3.fromRGB(255, 252, 240) or Hair:Lerp(White, 0.65)
-        local Skin = Color3.fromRGB(255, 226, 206)
-        local Tip = Seraph and Gold or Color3.fromRGB(200, 225, 255)
-
-        local Root = Instance.new("Frame")
-        Root.BackgroundTransparency = 1
-        Root.Size = UDim2.fromScale(1, 1)
-        Root.ZIndex = 51
-        Root.Parent = Container
-
-        local Holder = Pivot(Root, 0, 0, 52)
-        local Scaler = Instance.new("UIScale")
-        Scaler.Scale = Scale
-        Scaler.Parent = Holder
-
-        --// wings: every feather sits on its own pivot at the shoulder so it can fan and ripple
-        local Wings = {}
-        local function MakeWing(Side, Base, Length, Count, Z, Amp, Phase)
-            local Shoulder = Pivot(Holder, Side * 5, -2, Z)
-            local Feathers = {}
-            for Index = 1, Count do
-                local FeatherPivot = Pivot(Shoulder, 0, 0, Z)
-                local FeatherLength = Length * (1 - (Index - 1) * 0.13)
-                local Feather = Part(FeatherPivot, FeatherLength, math.max(4, 9 - Index), White, Z + (Count - Index), Round)
-                Feather.Position = UDim2.fromOffset(Side * FeatherLength / 2, 0)
-                local Gradient = Instance.new("UIGradient")
-                Gradient.Color = ColorSequence.new(White, Tip)
-                Gradient.Rotation = Side == 1 and 0 or 180
-                Gradient.Parent = Feather
-                Feathers[Index] = { Pivot = FeatherPivot, Fan = (Index - 1) * 14 }
-            end
-            table.insert(Wings, { Pivot = Shoulder, Side = Side, Base = Base, Amp = Amp, Phase = Phase, Feathers = Feathers })
-        end
-        for _, Side in { -1, 1 } do
-            if Seraph then
-                MakeWing(Side, 55, 26, 4, 53, 0.45, 0.5)   --// lower pair
-                MakeWing(Side, -5, 38, 5, 54, 1, 0)        --// big middle pair
-                MakeWing(Side, -72, 24, 4, 63, 0.35, 0.25) --// upper pair, sweeping up in front
-            else
-                MakeWing(Side, -15, 19, 3, 53, 1, 0)
-            end
-        end
-
-        --// halo (and for the Seraphim: a big glowing ring with turning light rays)
-        local Halo = Part(Holder, Seraph and 22 or 16, Seraph and 7 or 5, Gold, 62, Round)
-        Halo.BackgroundTransparency = 1
-        local HaloStroke = Instance.new("UIStroke")
-        HaloStroke.Color = Gold
-        HaloStroke.Thickness = 2
-        HaloStroke.Parent = Halo
-        local Glow, Rays, BigRing, Motes
-        if Seraph then
-            Glow = Part(Holder, 60, 60, Gold, 52, Round)
-            Glow.Position = UDim2.fromOffset(0, -8)
-            Glow.BackgroundTransparency = 0.85
-            Rays = Pivot(Holder, 0, -10, 52)
-            for Index = 1, 12 do
-                local RayPivot = Pivot(Rays, 0, 0, 52)
-                RayPivot.Rotation = Index * 30
-                local Ray = Part(RayPivot, 2, 14, Gold, 52, Round)
-                Ray.Position = UDim2.fromOffset(0, -27)
-                Ray.BackgroundTransparency = 0.3
-            end
-            BigRing = Part(Holder, 34, 34, Gold, 53, Round)
-            BigRing.Position = UDim2.fromOffset(0, -10)
-            BigRing.BackgroundTransparency = 1
-            local RingStroke = Instance.new("UIStroke")
-            RingStroke.Color = Gold
-            RingStroke.Thickness = 2
-            RingStroke.Parent = BigRing
-            Motes = {}
-            for Index = 1, 6 do
-                Motes[Index] = Part(Holder, 3, 3, Color3.fromRGB(255, 240, 180), 64, Round)
-            end
-        end
-
-        --// body + head
-        local RobeFrame = Part(Holder, 16, 20, Robe, 56, UDim.new(0, 7))
-        RobeFrame.Position = UDim2.fromOffset(0, 9)
-        local RobeShade = Instance.new("UIGradient")
-        RobeShade.Rotation = 90
-        RobeShade.Color = ColorSequence.new(White, Color3.fromRGB(215, 215, 225))
-        RobeShade.Parent = RobeFrame
-        if Seraph then
-            local Trim = Part(Holder, 16, 3, Gold, 57, UDim.new(0, 1))
-            Trim.Position = UDim2.fromOffset(0, 17)
-        end
-        for _, Side in { -1, 1 } do
-            local Arm = Part(Holder, 4, 9, Skin, 57, Round)
-            Arm.Position = UDim2.fromOffset(Side * 7, 8)
-            Arm.Rotation = Side * 20
-        end
-        local HeadFrame = Part(Holder, 16, 16, Skin, 58, Round)
-        HeadFrame.Position = UDim2.fromOffset(0, -7)
-        local HairTop = Part(Holder, 18, 9, Hair, 59, UDim.new(0, 6))
-        HairTop.Position = UDim2.fromOffset(0, -12)
-        for _, Side in { -1, 1 } do
-            local HairSide = Part(Holder, 4, 10, Hair, 59, Round)
-            HairSide.Position = UDim2.fromOffset(Side * 7, -6)
-        end
-        local Eyes = {}
-        for Index, Side in { -1, 1 } do
-            local Eye = Part(Holder, 2, 3, Seraph and Gold or Color3.fromRGB(40, 30, 50), 60, UDim.new(0, 1))
-            Eye.Position = UDim2.fromOffset(Side * 3, -6)
-            Eyes[Index] = Eye
-            local Blush = Part(Holder, 3, 2, Color3.fromRGB(255, 150, 180), 60, Round)
-            Blush.Position = UDim2.fromOffset(Side * 5, -3)
-            Blush.BackgroundTransparency = 0.3
-        end
-
-        local Renderer = { Root = Root }
-        function Renderer.Reset() end
-
-        --// one wingbeat: a quick powerful downstroke, then a slower recovery upstroke
-        local function Beat(Progress)
-            if Progress < 0.35 then
-                local K = Progress / 0.35
-                return 1 - (1 - K) * (1 - K)
-            end
-            local K = (Progress - 0.35) / 0.65
-            return 1 - K * K * (3 - 2 * K)
-        end
-
-        function Renderer.Update(Now, _, State, Moving, _, X, Y)
-            local Sleeping = State == "sleep"
-            Holder.Position = UDim2.fromOffset(X, Y - 26 * Scale)
-            local Rate = State == "happy" and 3 or (Moving and 2.2 or 1.3)
-            for _, Wing in Wings do
-                local Down = Beat((Now * Rate + Wing.Phase) % 1)
-                local Angle = Sleeping and (Wing.Base * 0.3 + 45) or (Wing.Base + (-32 + 64 * Down) * Wing.Amp)
-                Wing.Pivot.Rotation = Wing.Side * Angle
-                for Index, Feather in Wing.Feathers do
-                    local Spread = Sleeping and 0.25 or (0.55 + 0.45 * Down)
-                    local Ripple = Sleeping and 0 or math.sin(Now * Rate * math.pi * 2 - Index * 0.6) * 5 * Wing.Amp
-                    Feather.Pivot.Rotation = Wing.Side * (Feather.Fan * Spread + Ripple)
-                end
-            end
-            for _, Eye in Eyes do
-                Eye.Size = Sleeping and UDim2.fromOffset(3, 1) or UDim2.fromOffset(2, 3)
-            end
-            Halo.Position = UDim2.fromOffset(0, (Seraph and -26 or -22) + math.sin(Now * 2) * 1.5)
-            if Seraph then
-                Rays.Rotation = (Now * 20) % 360
-                Glow.BackgroundTransparency = 0.82 + math.sin(Now * 2) * 0.06
-                for Index, Mote in Motes do
-                    local Angle = Now * 1.4 + Index * (math.pi * 2 / #Motes)
-                    Mote.Position = UDim2.fromOffset(math.cos(Angle) * 30, -6 + math.sin(Angle) * 14)
-                end
-            end
-        end
-
-        return Renderer
-    end
-
-    --// (re)builds the pet's body, level decorations and size
-    function Pet.BuildSprites()
-        local Body = Pet.Body
-        for _, Child in Body:GetChildren() do
-            Child:Destroy()
-        end
-        local Def = Pet.Def()
-        local Palette = Pet.Palette()
-        local Level = Pet.Level()
-        local Growth = 1 + math.min(Level - 1, 12) * 0.04 --// grows a little with every level (max about 1.5x)
-
-        if Pet.CustomObj then
-            Pet.CustomObj.Root:Destroy()
-            Pet.CustomObj = nil
-        end
-
-        if Def.Custom then
-            --// smooth pets draw themselves; the Mover is just an invisible hitbox for clicks, bubble and name
-            Pet.Mover.Size = UDim2.fromOffset(40, 40)
-            Pet.Idle = Instance.new("Frame")
-            Pet.Idle.BackgroundTransparency = 1
-            Pet.Idle.Parent = Body
-            Pet.Move = Pet.Idle
-            Pet.Sleep = nil
-            Pet.ShowIdle = function() end
-            Pet.ShowMove = Pet.ShowIdle
-            Pet.CustomObj = Renderers[Def.Custom](Pet.Container(), Palette, Growth, Pet.Data.Seraph == true)
-        else
-            local IdleRows = SpriteRows[Def.Idle[1]]
-            Pet.Mover.Size = UDim2.fromOffset(#IdleRows[1] * 3, #IdleRows * 3)
-
-            Pet.Idle, Pet.ShowIdle = BuildAnimated(Body, Def.Idle, Palette, 3, true, 53)
-            Pet.Move, Pet.ShowMove = BuildAnimated(Body, Def.Move, Palette, Def.MovePx or 3, true, 53)
-            Pet.Sleep = Def.Sleep and BuildSprite(Body, SpriteRows[Def.Sleep], Palette, 3, false, 53) or nil
-            for _, Sprite in { Pet.Idle, Pet.Move, Pet.Sleep } do
-                Sprite.AnchorPoint = Vector2.new(0.5, 1)
-                Sprite.Position = UDim2.fromScale(0.5, 1)
-            end
-        end
-
-        Pet.Scale.Scale = Def.Custom and 1 or Growth
-
-        --// level decorations
-        Pet.Hat = nil
-        if Def.Custom then
-            --// smooth pets wear their own look (horns / halo) instead of pixel hats
-        elseif Level >= 6 then
-            Pet.Hat = BuildSprite(Body, SpriteRows.Crown, { Y = {255, 210, 70}, R = {230, 50, 80}, B = {80, 170, 255} }, 2, false, 55)
-        elseif Level >= 3 then
-            Pet.Hat = BuildSprite(Body, SpriteRows.Bow, { P = {255, 120, 190}, W = {255, 230, 245}, D = {200, 60, 140} }, 2, false, 55)
-        end
-        if Pet.Hat then
-            Pet.Hat.AnchorPoint = Vector2.new(0.5, 1)
-        end
-
-        Pet.Orbit = {}
-        if Level >= 5 then
-            for Index = 1, 3 do
-                local Spark = BuildSprite(Body, SpriteRows.Sparkle, { W = ({ {255, 230, 120}, {255, 160, 220}, {160, 220, 255} })[Index] }, 2, false, 56)
-                Spark.AnchorPoint = Vector2.new(0.5, 0.5)
-                Pet.Orbit[Index] = Spark
-            end
-        end
-
-        Pet.Aura = nil
-        if Level >= 10 then
-            local Aura = Instance.new("Frame")
-            Aura.AnchorPoint = Vector2.new(0.5, 0.5)
-            Aura.BackgroundTransparency = 1
-            Aura.Position = UDim2.fromScale(0.5, 0.55)
-            Aura.Size = UDim2.fromScale(1.7, 1.7)
-            Aura.ZIndex = 52
-            Aura.Parent = Body
-            local Round = Instance.new("UICorner")
-            Round.CornerRadius = UDim.new(1, 0)
-            Round.Parent = Aura
-            local Ring = Instance.new("UIStroke")
-            Ring.Thickness = 2
-            Ring.Transparency = 0.35
-            Ring.Color = Color3.new(1, 1, 1)
-            Ring.Parent = Aura
-            local Gradient = Instance.new("UIGradient")
-            Gradient.Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 150, 220)),
-                ColorSequenceKeypoint.new(0.5, Color3.fromRGB(160, 200, 255)),
-                ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 220, 120)),
-            })
-            Gradient.Parent = Ring
-            Pet.Aura = Gradient
-        end
-        Pet.HasTrail = Level >= 8
-
-        Pet.Bowl = BuildSprite(Body, SpriteRows.Bowl, { F = {200, 130, 80}, B = {120, 170, 255} }, 2, false, 54)
-        Pet.Bowl.AnchorPoint = Vector2.new(0, 1)
-        Pet.Bowl.Position = UDim2.new(1, 4, 1, 0)
-        Pet.Bowl.Visible = false
-    end
-
-    function Pet.Container()
-        return Pet.Data.Roam and Pet.Gui or Pet.Home
-    end
-
-    function Pet.GroundY()
-        local Height = Pet.Container().AbsoluteSize.Y
-        if Height < 1 then
-            --// not laid out yet (first frame)
-            Height = Pet.Data.Roam and workspace.CurrentCamera.ViewportSize.Y or 100
-        end
-        return Height - (Pet.Data.Roam and 10 or 16)
-    end
-
-    function Pet.Spawn()
-        Pet.Despawn()
-        local Gui = Instance.new("Frame")
-        Gui.Name = "PixelPet"
-        Gui.BackgroundTransparency = 1
-        Gui.Size = UDim2.fromScale(1, 1)
-        Gui.ZIndex = 50
-        Gui.Parent = ScreenGui
-        Pet.Gui = Gui
-
-        --// the pet's little home area (drag it anywhere); not used while it roams
-        local Home = Instance.new("TextButton")
-        Home.AutoButtonColor = false
-        Home.Text = ""
-        Home.BackgroundTransparency = 1
-        Home.Position = UDim2.new(0, 20, 1, -130)
-        Home.Size = UDim2.fromOffset(180, 100)
-        Home.ZIndex = 50
-        Home.Parent = Gui
-        Library:MakeDraggable(Home, Home, true)
-        Pet.Home = Home
-
-        --// the pet itself (click it to pet it)
-        local Mover = Instance.new("TextButton")
-        Mover.AutoButtonColor = false
-        Mover.Text = ""
-        Mover.AnchorPoint = Vector2.new(0.5, 1)
-        Mover.BackgroundTransparency = 1
-        Mover.ZIndex = 52
-        Mover.Parent = Home
-        Pet.Mover = Mover
-        Pet.Scale = Instance.new("UIScale")
-        Pet.Scale.Parent = Mover
-        Mover.MouseButton1Click:Connect(function()
-            Library:PetPet()
-        end)
-
-        local Body = Instance.new("Frame")
-        Body.BackgroundTransparency = 1
-        Body.Size = UDim2.fromScale(1, 1)
-        Body.ZIndex = 52
-        Body.Parent = Mover
-        Pet.Body = Body
-
-        local Tag = Instance.new("TextLabel")
-        Tag.AnchorPoint = Vector2.new(0.5, 0)
-        Tag.BackgroundTransparency = 1
-        Tag.FontFace = Library.Scheme.Font
-        Tag.Position = UDim2.new(0.5, 0, 1, 1)
-        Tag.Size = UDim2.fromOffset(130, 14)
-        Tag.TextSize = 12
-        Tag.TextColor3 = Color3.new(1, 1, 1)
-        Tag.TextStrokeTransparency = 0.4
-        Tag.ZIndex = 57
-        Tag.Parent = Mover
-        Pet.Tag = Tag
-
-        local Bubble = Instance.new("TextLabel")
-        Bubble.AnchorPoint = Vector2.new(0.5, 1)
-        Bubble.AutomaticSize = Enum.AutomaticSize.XY
-        Bubble.BackgroundColor3 = Color3.fromRGB(255, 250, 253)
-        Bubble.FontFace = Library.Scheme.Font
-        Bubble.Position = UDim2.new(0.5, 0, 0, -10)
-        Bubble.Size = UDim2.fromOffset(0, 0)
-        Bubble.TextSize = 13
-        Bubble.TextColor3 = Color3.fromRGB(60, 30, 60)
-        Bubble.Visible = false
-        Bubble.ZIndex = 58
-        Bubble.Parent = Mover
-        local BubbleCorner = Instance.new("UICorner")
-        BubbleCorner.CornerRadius = UDim.new(0, 6)
-        BubbleCorner.Parent = Bubble
-        local BubblePad = Instance.new("UIPadding")
-        BubblePad.PaddingLeft = UDim.new(0, 6)
-        BubblePad.PaddingRight = UDim.new(0, 6)
-        BubblePad.PaddingTop = UDim.new(0, 3)
-        BubblePad.PaddingBottom = UDim.new(0, 3)
-        BubblePad.Parent = Bubble
-        Pet.BubbleLabel = Bubble
-
-        Pet.Hearts = {}
-        for Index = 1, 6 do
-            local Heart = BuildSprite(Mover, SpriteRows.Heart, { R = {255, 110, 170}, W = {255, 230, 240} }, 2, false, 58)
-            Heart.AnchorPoint = Vector2.new(0.5, 0.5)
-            Heart.Visible = false
-            Pet.Hearts[Index] = { Heart, -10, 0 }
-        end
-
-        Pet.Trail = {}
-        for Index = 1, 10 do
-            local Bit = Instance.new("Frame")
-            Bit.AnchorPoint = Vector2.new(0.5, 0.5)
-            Bit.BorderSizePixel = 0
-            Bit.Size = UDim2.fromOffset(3, 3)
-            Bit.BackgroundColor3 = ({ Color3.fromRGB(255, 160, 220), Color3.fromRGB(160, 220, 255), Color3.fromRGB(255, 230, 120) })[Index % 3 + 1]
-            Bit.Visible = false
-            Bit.ZIndex = 51
-            Bit.Parent = Home
-            Pet.Trail[Index] = { Bit = Bit, Born = -10, X = 0, Y = 0 }
-        end
-        Pet.NextTrail, Pet.LastTrail = 1, 0
-
-        Pet.BuildSprites()
-
-        Pet.State = "idle"
-        Pet.StateUntil = os.clock() + 3
-        Pet.X, Pet.Y = 80, 60
-        Pet.TargetX, Pet.TargetY = 80, 60
-        Pet.FacingLeft = false
-        Pet.LastInput = os.clock()
-        Pet.LastTick = os.clock()
-        Pet.NextBlink = os.clock() + 2
-        Pet.LastLevel = Pet.Level()
-        Pet.ApplyRoam()
-
-        Pet.InputConnection = UserInputService.InputBegan:Connect(function()
-            Pet.LastInput = os.clock()
-        end)
-        Pet.Connection = RunService.Heartbeat:Connect(Pet.Update)
-        Pet.Bubble("hi! I'm " .. Pet.Data.Name, 2.2)
-    end
-
-    --// moves the pet between its home box and the whole screen
-    function Pet.ApplyRoam()
-        if not Pet.Gui then
-            return
-        end
-        local Container = Pet.Container()
-        local WasIn = Pet.Mover.Parent
-        if WasIn and WasIn ~= Container and WasIn:IsA("GuiObject") then
-            --// keep it where it is on screen
-            local Offset = WasIn.AbsolutePosition - Container.AbsolutePosition
-            Pet.X += Offset.X
-            Pet.Y += Offset.Y
-        end
-        Pet.Mover.Parent = Container
-        if Pet.CustomObj then
-            Pet.CustomObj.Root.Parent = Container
-            Pet.CustomObj.Reset()
-        end
-        for _, Piece in Pet.Trail do
-            Piece.Bit.Parent = Container
-            Piece.Bit.Visible = false
-        end
-        Pet.Home.Visible = not Pet.Data.Roam
-        if not Pet.Data.Roam then
-            Pet.X, Pet.Y = 80, Pet.GroundY() - (Pet.Def().Fly and 30 or 0)
-        end
-        Pet.TargetX, Pet.TargetY = Pet.X, Pet.Y
-        Pet.State = "idle"
-        Pet.StateUntil = os.clock() + 1.5
-    end
-
-    function Pet.GiveXP(Amount)
-        Pet.Data.XP = (Pet.Data.XP or 0) + Amount
-        local Level = Pet.Level()
-        if Level > (Pet.LastLevel or Level) then
-            Pet.LastLevel = Level
-            Pet.Bubble("Level " .. Level .. "! I grew!", 2.5)
-            Pet.BurstHearts()
-            Pet.BuildSprites()
-            Pet.Save()
-        end
-    end
-
-    function Pet.BurstHearts()
-        local Now = os.clock()
-        for Index, Heart in Pet.Hearts or {} do
-            Heart[2] = Now + Index * 0.08
-            Heart[3] = math.random(-16, 16)
-        end
-    end
-
-    function Pet.PickTarget()
-        local Def = Pet.Def()
-        local Size = Pet.Container().AbsoluteSize
-        local Ground = Pet.GroundY()
-        Pet.TargetX = math.random(30, math.max(31, math.floor(Size.X - 30)))
-        if Def.Fly then
-            local Top = Pet.Data.Roam and 70 or 34
-            Pet.TargetY = math.random(Top, math.max(Top + 1, math.floor(Ground - 12)))
-        else
-            Pet.TargetY = Ground
-        end
-    end
-
-    function Pet.Update(DeltaTime)
-        local Now = os.clock()
-        local Data = Pet.Data
-        local Def = Pet.Def()
-        local Ground = Pet.GroundY()
-        DeltaTime = math.min(DeltaTime or 1 / 60, 0.1)
-
-        --// slow needs: hunger, happiness, xp over time
-        if Now - Pet.LastTick >= 30 then
-            Pet.LastTick = Now
-            Data.Hunger = math.max(0, (Data.Hunger or 80) - 1)
-            Data.Happy = math.max(0, (Data.Happy or 80) - 1)
-            Pet.GiveXP(1)
-            Pet.Save()
-            if Data.Hunger < 30 then
-                Pet.Bubble("I'm hungry...", 2.5)
-            end
-        end
-
-        --// falls asleep after 40 s without any input, wakes up on input
-        local State = Pet.State
-        if State ~= "eat" and State ~= "happy" and State ~= "sleep" and Now - Pet.LastInput > 40 then
-            State = "sleep"
-        elseif State == "sleep" and Now - Pet.LastInput < 1 then
-            State = "idle"
-            Pet.StateUntil = Now + 3
-            Pet.Bubble("*yawn*", 1.5)
-        end
-        if (State == "eat" or State == "happy") and Now > Pet.StateUntil then
-            State = "idle"
-            Pet.StateUntil = Now + 2 + math.random() * 3
-            Pet.Bowl.Visible = false
-        end
-
-        local Moving = false
-        local BobY = 0
-        local Frame = 1
-
-        if State == "sleep" then
-            --// flyers float down to the ground first
-            if Pet.Y < Ground then
-                Pet.Y = math.min(Ground, Pet.Y + 45 * DeltaTime)
-            end
-            if not Pet.BubbleLabel.Visible and math.floor(Now) % 4 == 0 then
-                Pet.Bubble("z z z", 1.5)
-            end
-        elseif State == "idle" or State == "eat" then
-            if Def.Fly then
-                Frame = math.floor(Now / 0.22) % 2 + 1
-                BobY = math.sin(Now * 2.5) * 3
-            elseif Now > Pet.NextBlink then
-                Frame = 2
-                if Now > Pet.NextBlink + 0.15 then
-                    Pet.NextBlink = Now + 2 + math.random() * 3
-                end
-            end
-            if State == "eat" then
-                BobY -= math.abs(math.sin(Now * 10)) * 2
-            elseif Now > Pet.StateUntil then
-                State = "move"
-                Pet.PickTarget()
-            end
-        elseif State == "move" then
-            Moving = true
-            local Speed = (Def.Fly and (Data.Roam and 120 or 45)) or (Data.Roam and 70 or 30)
-            local DX, DY = Pet.TargetX - Pet.X, (Def.Fly and Pet.TargetY or Ground) - Pet.Y
-            local Distance = math.sqrt(DX * DX + DY * DY)
-            if Distance < 3 then
-                State = "idle"
-                Pet.StateUntil = Now + 2 + math.random() * 4
-            else
-                local Step = math.min(Distance, Speed * DeltaTime)
-                Pet.X += DX / Distance * Step
-                Pet.Y += DY / Distance * Step
-                if math.abs(DX) > 1 then
-                    Pet.FacingLeft = DX < 0
-                end
-            end
-            Frame = math.floor(Now / (Def.Fly and 0.12 or 0.15)) % 2 + 1
-            if Def.Fly then
-                BobY = math.sin(Now * 4) * 4
-            elseif Def.Hop then
-                BobY = -math.abs(math.sin(Now * 9)) * 8
-            end
-        elseif State == "happy" then
-            Frame = 2
-            BobY = -math.abs(math.sin(Now * 9)) * 9
-        end
-
-        if not Def.Fly and State ~= "sleep" then
-            Pet.Y = Ground
-        end
-        Pet.State = State
-
-        --// which sprite shows
-        Pet.Idle.Visible = State ~= "sleep" and not (Moving and not Def.Fly) or (State == "sleep" and not Pet.Sleep)
-        Pet.Move.Visible = Moving and not Def.Fly
-        if Pet.Sleep then
-            Pet.Sleep.Visible = State == "sleep"
-        end
-        local Flip = Pet.FacingLeft and Def.SideView == true
-        if Moving and not Def.Fly then
-            Pet.ShowMove(Frame, Pet.FacingLeft)
-        else
-            Pet.ShowIdle(State == "sleep" and 2 or Frame, Flip)
-        end
-        Pet.Mover.Position = UDim2.fromOffset(math.floor(Pet.X), math.floor(Pet.Y + BobY))
-        if Pet.CustomObj then
-            Pet.CustomObj.Update(Now, DeltaTime, State, Moving, Pet.FacingLeft, Pet.X, Pet.Y + BobY)
-        end
-
-        --// decorations follow the way it faces
-        if Pet.Hat then
-            local HatX = Flip and (1 - Def.HatX) or Def.HatX
-            Pet.Hat.Position = UDim2.new(HatX, 0, 0, Def.HatY)
-            Pet.Hat.Visible = State ~= "sleep"
-        end
-        for Index, Spark in Pet.Orbit do
-            local Angle = Now * 2.2 + Index * (math.pi * 2 / 3)
-            Spark.Position = UDim2.new(0.5, math.cos(Angle) * 26, 0.5, math.sin(Angle) * 12)
-            Spark.ZIndex = math.sin(Angle) > 0 and 56 or 52
-        end
-        if Pet.Aura then
-            Pet.Aura.Rotation = (Now * 80) % 360
-        end
-
-        --// sparkle trail while moving (level 8+)
-        if Pet.HasTrail and Moving and Now - Pet.LastTrail > 0.06 then
-            Pet.LastTrail = Now
-            local Piece = Pet.Trail[Pet.NextTrail]
-            Pet.NextTrail = Pet.NextTrail % #Pet.Trail + 1
-            Piece.Born = Now
-            Piece.X = Pet.X + math.random(-6, 6)
-            Piece.Y = Pet.Y - math.random(4, 16)
-        end
-        for _, Piece in Pet.Trail do
-            local Age = (Now - Piece.Born) / 0.7
-            local Alive = Age >= 0 and Age < 1
-            Piece.Bit.Visible = Alive
-            if Alive then
-                Piece.Bit.Position = UDim2.fromOffset(Piece.X, Piece.Y - Age * 12)
-                Piece.Bit.BackgroundTransparency = Age
-            end
-        end
-
-        --// bubble, hearts, name tag
-        if Pet.BubbleLabel.Visible and Now > (Pet.BubbleUntil or 0) then
-            Pet.BubbleLabel.Visible = false
-        end
-        for _, Heart in Pet.Hearts do
-            local Age = Now - Heart[2]
-            local Alive = Age >= 0 and Age < 1
-            Heart[1].Visible = Alive
-            if Alive then
-                Heart[1].Position = UDim2.new(0.5, Heart[3], 0, -8 - Age * 40)
-            end
-        end
-        Pet.Tag.Text = Data.Name .. "  ·  Lv " .. Pet.Level()
-    end
-
-    function Library:PetPet()
-        if not Pet.Gui then
-            return
-        end
-        Pet.LastInput = os.clock()
-        Pet.Data.Happy = math.min(100, (Pet.Data.Happy or 80) + 10)
-        Pet.State = "happy"
-        Pet.StateUntil = os.clock() + 1.2
-        Pet.Bubble(Pet.Lines[math.random(#Pet.Lines)], 1.4)
-        Pet.BurstHearts()
-        Pet.GiveXP(2)
-    end
-
-    function Library:FeedPet()
-        if not Pet.Gui then
-            return
-        end
-        Pet.LastInput = os.clock()
-        Pet.Data.Hunger = math.min(100, (Pet.Data.Hunger or 80) + 35)
-        Pet.State = "eat"
-        Pet.StateUntil = os.clock() + 2.5
-        Pet.Bowl.Visible = true
-        Pet.Bubble("nom nom nom", 2.2)
-
-        --// angels gain Holy Power from food; at 100% they ascend into a Seraphim
-        if Pet.Data.Type == "Angel" and not Pet.Data.Seraph then
-            Pet.Data.Divinity = math.min(100, (Pet.Data.Divinity or 0) + 10)
-            if Pet.Data.Divinity >= 100 then
-                Pet.Data.Seraph = true
-                Pet.State = "happy"
-                Pet.StateUntil = os.clock() + 2.5
-                Pet.Bowl.Visible = false
-                Pet.Bubble("I ascended... I am a Seraphim now!", 3.5)
-                Pet.BurstHearts()
-                Pet.BuildSprites()
-                pcall(function()
-                    Library:Notify({ Title = "Ascension", Description = Pet.Data.Name .. " became a Seraphim!", Time = 5 })
-                end)
-            else
-                Pet.Bubble("holy power " .. Pet.Data.Divinity .. "%", 2.2)
-            end
-        end
-
-        Pet.GiveXP(3)
-        Pet.Save()
-    end
-
-    function Library:SetPetEnabled(Enabled)
-        Pet.Data.Enabled = Enabled == true
-        Pet.Save()
-        if Pet.Data.Enabled then
-            Pet.Spawn()
-        else
-            Pet.Despawn()
-        end
-    end
-
-    --// back to level 1 (also resets Holy Power and the Seraphim form)
-    function Library:ResetPetLevel()
-        Pet.Data.XP = 0
-        Pet.Data.Divinity = 0
-        Pet.Data.Seraph = false
-        Pet.LastLevel = 1
-        Pet.Save()
-        if Pet.Gui then
-            Pet.BuildSprites()
-            Pet.Bubble("back to Lv 1!", 2)
-        end
-    end
-
-    function Library:SetPetRoam(Roam)
-        Pet.Data.Roam = Roam == true
-        Pet.Save()
-        Pet.ApplyRoam()
-    end
-
-    function Library:SetPetType(Type)
-        if Pet.Types[Type] then
-            Pet.Data.Type = Type
-            Pet.Save()
-            if Pet.Gui then
-                Pet.BuildSprites()
-                Pet.State = "idle"
-                Pet.StateUntil = os.clock() + 1
-                local Greetings = { Dragon = "RAWR!", Angel = Pet.Data.Seraph and "peace be with you" or "hello~",
-                    Fox = "yip!", Puppy = "woof!", Penguin = "noot?", Frog = "ribbit", Bat = "squeak!", Slime = "blorp", Robot = "BEEP BOOP" }
-                Pet.Bubble(Greetings[Type] or "hi!", 1.6)
-            end
-        end
-    end
-
-    function Library:SetPetColor(Color)
-        if Pet.Colors[Color] then
-            Pet.Data.Color = Color
-            Pet.Save()
-            if Pet.Gui then
-                Pet.BuildSprites()
-            end
-        end
-    end
-
-    function Library:SetPetName(Name)
-        Name = tostring(Name or ""):sub(1, 16)
-        if Name ~= "" then
-            Pet.Data.Name = Name
-            Pet.Save()
-        end
-    end
-
-    --// Groupbox:AddPetControls() -> pet on/off, Move Pet, type, name, colour, feed / pet buttons and a stats line
-    function ElementFuncs:AddPetControls(Info)
-        Info = Info or {}
-        self:AddToggle("PetToggle", {
-            Text = "Pixel Pet",
-            Default = Pet.Data.Enabled,
-            Callback = function(Value)
-                if Value ~= (Pet.Gui ~= nil) then
-                    Library:SetPetEnabled(Value)
-                end
-            end,
-        })
-        self:AddToggle("PetRoam", {
-            Text = "Move Pet",
-            Default = Pet.Data.Roam == true,
-            Callback = function(Value)
-                if Value ~= (Pet.Data.Roam == true) then
-                    Library:SetPetRoam(Value)
-                end
-            end,
-        })
-        self:AddDropdown("PetType", {
-            Text = "Pet Type",
-            Values = table.clone(Pet.TypeOrder),
-            Default = Pet.Data.Type,
-            Callback = function(Value)
-                if Value ~= Pet.Data.Type then
-                    Library:SetPetType(Value)
-                end
-            end,
-        })
-        self:AddInput("PetName", {
-            Text = "Pet Name",
-            Default = Pet.Data.Name,
-            Placeholder = "Mochi",
-            Finished = true,
-            Callback = function(Value)
-                Library:SetPetName(Value)
-            end,
-        })
-        self:AddDropdown("PetColor", {
-            Text = "Pet Color",
-            Values = table.clone(Pet.ColorOrder),
-            Default = Pet.Data.Color,
-            Callback = function(Value)
-                if Value ~= Pet.Data.Color then
-                    Library:SetPetColor(Value)
-                end
-            end,
-        })
-        self:AddButton({ Text = "Feed", Func = function() Library:FeedPet() end })
-        self:AddButton({ Text = "Pet", Func = function() Library:PetPet() end })
-        self:AddButton({ Text = "Reset Level", DoubleClick = true, Func = function() Library:ResetPetLevel() end })
-        local Stats = self:AddLabel("...")
-        local LastText = 0
-        local Watch = RunService.Heartbeat:Connect(function()
-            if os.clock() - LastText > 1 and Stats and Stats.SetText then
-                LastText = os.clock()
-                local Data = Pet.Data
-                local Level = Pet.Level()
-                local Next = Level < 3 and "bow at Lv 3" or Level < 5 and "sparkles at Lv 5" or Level < 6 and "crown at Lv 6"
-                    or Level < 8 and "trail at Lv 8" or Level < 10 and "aura at Lv 10" or "all unlocked!"
-                local Extra = ""
-                if Data.Type == "Angel" then
-                    Extra = Data.Seraph and "\nForm: Seraphim" or string.format("\nForm: Newbie Angel  ·  Holy Power %d%% (feed to ascend)", Data.Divinity or 0)
-                end
-                Stats:SetText(string.format("Lv %d  ·  XP %d/25  ·  Food %d%%  ·  Happy %d%%\nNext: %s%s\n<font transparency=\"0.5\">build: dragon-v2 / seraph-v2</font>",
-                    Level, (Data.XP or 0) % 25, Data.Hunger or 0, Data.Happy or 0, Next, Extra))
-            end
-        end)
-        Library:GiveSignal(Watch)
-
-        if Pet.Data.Enabled and not Pet.Gui then
-            Pet.Spawn()
-        end
-        Library:OnUnload(function()
-            Pet.Save()
-            Pet.Despawn()
-        end)
-    end
+    function ElementFuncs:AddPetControls() end
 end
 
 end
@@ -17428,6 +15749,1214 @@ function Library:AddKittyThemes(Groupbox)
     Groupbox:AddThemeToggle()
     return Dropdown
 end
+
+--// ===== Seasonal frame: a snowy frame at Christmas, a gold fireworks frame at New Year ===== \\--
+--// Shows by itself from the date. Change it with:
+--//   Library:SetSeasonalFrame("Auto" | "Christmas" | "New Year" | "Off")
+--//   Groupbox:AddSeasonalFrameDropdown()   -> a dropdown for it
+--// Auto: Dec 1 - Dec 26 = Christmas, Dec 27 - Jan 7 = New Year, the rest of the year = nothing.
+--// Set Library.AutoSeasonalFrame = false before CreateWindow to not show it at start.
+--// Set Library.SeasonalAutoTheme = false to keep your colours when the frame shows.
+do
+Library.SeasonalFrameMode = Library.SeasonalFrameMode or "Auto"
+if Library.SeasonalAutoTheme == nil then
+    Library.SeasonalAutoTheme = true
+end
+
+local Seasonal = nil --// { Root, Connections, Name }
+local SeasonalThemeBefore = nil
+local SeasonalThemeApplied = nil
+
+local function DateFrame()
+    local Month = tonumber(os.date("%m"))
+    local Day = tonumber(os.date("%d"))
+    if Month == 12 and Day <= 26 then
+        return "Christmas"
+    elseif (Month == 12 and Day >= 27) or (Month == 1 and Day <= 7) then
+        return "New Year"
+    end
+    return nil
+end
+
+function Library:GetSeasonalFrameName()
+    local Mode = Library.SeasonalFrameMode
+    if Mode == "Auto" then
+        return DateFrame()
+    elseif Mode == "Christmas" or Mode == "New Year" then
+        return Mode
+    end
+    return nil
+end
+
+local function Make(Class, Props, Parent)
+    local Object = Instance.new(Class)
+    if Object:IsA("GuiObject") then
+        Object.BorderSizePixel = 0
+    end
+    for Key, Value in Props do
+        Object[Key] = Value
+    end
+    Object.Parent = Parent
+    return Object
+end
+
+local function Round(Object, Radius)
+    return Make("UICorner", { CornerRadius = Radius or UDim.new(1, 0) }, Object)
+end
+
+local function Seq(...)
+    local Points = {}
+    local Args = { ... }
+    for Index, Color in Args do
+        table.insert(Points, ColorSequenceKeypoint.new((Index - 1) / math.max(#Args - 1, 1), Color))
+    end
+    return ColorSequence.new(Points)
+end
+
+--// The frame-wide border: a solid stroke with a moving gradient + a soft glow stroke outside it
+local function MakeBorder(Root, Colors, Thickness, GlowColor)
+    local Border = Make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 1 }, Root)
+    Round(Border, UDim.new(0, Library.CornerRadius))
+    local Stroke = Make("UIStroke", { Thickness = Thickness, Color = Color3.new(1, 1, 1) }, Border)
+    local Gradient = Make("UIGradient", { Color = Colors }, Stroke)
+
+    local Glow = Make("Frame", {
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(-3, -3),
+        Size = UDim2.new(1, 6, 1, 6),
+        ZIndex = 1,
+    }, Root)
+    Round(Glow, UDim.new(0, Library.CornerRadius + 3))
+    local GlowStroke = Make("UIStroke", { Thickness = 4, Color = GlowColor, Transparency = 0.7 }, Glow)
+    return Gradient, GlowStroke
+end
+
+--// A white lump of snow (round, a little blue at the bottom so it looks soft)
+local function SnowLump(Parent, X, YOffset, Size, ZIndex)
+    local Lump = Make("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        Position = UDim2.new(X, 0, 0, YOffset),
+        Size = UDim2.fromOffset(Size, Size),
+        ZIndex = ZIndex or 6,
+    }, Parent)
+    Round(Lump)
+    Make("UIGradient", {
+        Rotation = 90,
+        Color = Seq(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255), Color3.fromRGB(205, 225, 250)),
+    }, Lump)
+    return Lump
+end
+
+--// A soft, round santa hat made of shapes (big red cone that flops to the side, fluffy brim, pompom)
+local function BuildSantaHat(Parent)
+    local Hat = Make("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(28, -16),
+        Size = UDim2.fromOffset(90, 90),
+        ZIndex = 20,
+    }, Parent)
+
+    local function Ball(X, Y, Radius, Color, ZIndex, Gradient, Transparency)
+        local Circle = Make("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = Color,
+            BackgroundTransparency = Transparency or 0,
+            Position = UDim2.fromOffset(X, Y),
+            Size = UDim2.fromOffset(Radius * 2, Radius * 2),
+            ZIndex = ZIndex,
+        }, Hat)
+        Round(Circle)
+        if Gradient then
+            Make("UIGradient", { Rotation = Gradient[1], Color = Gradient[2] }, Circle)
+        end
+        return Circle
+    end
+
+    local Red = { 35, Seq(Color3.fromRGB(250, 80, 80), Color3.fromRGB(215, 30, 40), Color3.fromRGB(150, 12, 24)) }
+    local Fur = { 90, Seq(Color3.fromRGB(255, 255, 255), Color3.fromRGB(245, 248, 255), Color3.fromRGB(205, 215, 232)) }
+
+    --// the cone: circles along a curve that goes up and then flops over to the right
+    local function Curve(T)
+        local A, B, C = Vector2.new(40, 58), Vector2.new(26, 4), Vector2.new(80, 24)
+        return A * (1 - T) ^ 2 + B * 2 * (1 - T) * T + C * T ^ 2
+    end
+    local Steps = 20
+    for Index = 0, Steps do
+        local T = Index / Steps
+        local Point = Curve(T)
+        local Radius = 26 - 21 * T ^ 0.85
+        Ball(Point.X + 2, Point.Y + 3, Radius, Color3.fromRGB(110, 8, 18), 1, nil, 0.35) --// shadow
+        Ball(Point.X, Point.Y, Radius, Color3.new(1, 1, 1), 2, Red)
+        if Index % 3 == 0 and T < 0.8 then --// a soft shine on the left side
+            Ball(Point.X - Radius * 0.45, Point.Y - Radius * 0.2, math.max(Radius * 0.3, 2), Color3.new(1, 1, 1), 3, nil, 0.82)
+        end
+    end
+
+    --// fluffy white brim
+    local Brim = Make("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        Position = UDim2.fromOffset(40, 67),
+        Size = UDim2.fromOffset(68, 18),
+        ZIndex = 4,
+    }, Hat)
+    Round(Brim)
+    Make("UIGradient", { Rotation = Fur[1], Color = Fur[2] }, Brim)
+    local Lumps = { {8, 66, 8}, {16, 61, 7}, {25, 64, 8}, {34, 60, 7}, {44, 63, 8}, {54, 60, 7}, {63, 64, 8}, {71, 67, 7}, {20, 72, 6}, {40, 73, 6}, {60, 72, 6} }
+    for _, Lump in Lumps do
+        Ball(Lump[1], Lump[2], Lump[3], Color3.new(1, 1, 1), 5, Fur)
+    end
+
+    --// pompom on the tip
+    local Pompom = Make("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(81, 27),
+        Size = UDim2.fromOffset(26, 26),
+        ZIndex = 6,
+    }, Hat)
+    local function PomBall(X, Y, Radius)
+        local Circle = Make("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = Color3.new(1, 1, 1),
+            Position = UDim2.new(0.5, X, 0.5, Y),
+            Size = UDim2.fromOffset(Radius * 2, Radius * 2),
+        }, Pompom)
+        Round(Circle)
+        Make("UIGradient", { Rotation = 60, Color = Fur[2] }, Circle)
+    end
+    PomBall(0, 0, 9)
+    for Index = 0, 5 do
+        local Angle = Index / 6 * math.pi * 2
+        PomBall(math.cos(Angle) * 6, math.sin(Angle) * 6, 5)
+    end
+
+    Hat.Rotation = -18
+    return Hat, Pompom
+end
+
+local function NewYearNumber()
+    local Year = tonumber(os.date("%Y"))
+    if tonumber(os.date("%m")) == 12 then
+        return Year + 1
+    end
+    return Year
+end
+
+--// ================= Christmas ================= \\--
+local function BuildChristmas(Root, Step)
+    local Random = Random.new()
+
+    --// frosty white + ice blue border
+    local Gradient, Glow = MakeBorder(Root,
+        Seq(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 215, 255), Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 235, 255)),
+        3, Color3.fromRGB(200, 230, 255))
+
+    --// thick snow cap along the top edge
+    local Cap = Make("Frame", {
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        Position = UDim2.fromOffset(-5, -7),
+        Size = UDim2.new(1, 10, 0, 13),
+        ZIndex = 5,
+    }, Root)
+    Round(Cap, UDim.new(0, 7))
+    Make("UIGradient", { Rotation = 90, Color = Seq(Color3.fromRGB(255, 255, 255), Color3.fromRGB(225, 238, 255)) }, Cap)
+
+    local Lumps = 26
+    for Index = 0, Lumps - 1 do
+        local X = Index / (Lumps - 1)
+        SnowLump(Root, X, -6 + Random:NextInteger(-2, 2), Random:NextInteger(11, 21), 6)
+    end
+
+    --// icicles hanging from the cap; now and then one lets a drop fall
+    local Icicles = {}
+    local Count = 16
+    for Index = 1, Count do
+        local X = (Index - 0.5) / Count + Random:NextNumber(-0.015, 0.015)
+        local Width = Random:NextInteger(4, 7)
+        local Height = Random:NextInteger(8, 22)
+        local Icicle = Make("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0),
+            BackgroundColor3 = Color3.fromRGB(245, 250, 255),
+            Position = UDim2.new(X, 0, 0, 2),
+            Size = UDim2.fromOffset(Width, Height),
+            ZIndex = 4,
+        }, Root)
+        Round(Icicle)
+        Make("UIGradient", {
+            Rotation = 90,
+            Color = Seq(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 225, 255)),
+            Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.35) }),
+        }, Icicle)
+        table.insert(Icicles, { X = X, Height = Height, Next = os.clock() + Random:NextNumber(1, 9) })
+    end
+
+    --// frost on the sides and a snow drift on the bottom edge
+    for Side = 0, 1 do
+        for _ = 1, 9 do
+            local Lump = SnowLump(Root, Side, 0, Random:NextInteger(6, 11), 5)
+            Lump.Position = UDim2.new(Side, Side == 0 and -1 or 1, Random:NextNumber(0.1, 0.95), 0)
+            Lump.BackgroundTransparency = 0.15
+        end
+    end
+    for Index = 0, 20 do
+        local X = Index / 20
+        if X < 0.38 or X > 0.62 then --// keep the footer text readable
+            local Lump = SnowLump(Root, X, 0, Random:NextInteger(8, 15), 5)
+            Lump.Position = UDim2.new(X, 0, 1, Random:NextInteger(1, 3))
+        end
+    end
+
+    --// christmas lights on the cap
+    local Bulbs = {}
+    local BulbColors = { Color3.fromRGB(255, 60, 60), Color3.fromRGB(60, 220, 100), Color3.fromRGB(255, 210, 70), Color3.fromRGB(80, 160, 255) }
+    for Index = 1, 18 do
+        local Bulb = Make("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0),
+            BackgroundColor3 = BulbColors[(Index - 1) % #BulbColors + 1],
+            Position = UDim2.new((Index - 0.5) / 18, 0, 0, 3),
+            Size = UDim2.fromOffset(5, 7),
+            ZIndex = 7,
+        }, Root)
+        Round(Bulb)
+        table.insert(Bulbs, Bulb)
+    end
+
+    --// santa hat on the top-left corner
+    local Hat, Pompom = BuildSantaHat(Root)
+
+    --// light snow falling over the window
+    local Flakes = {}
+    for _ = 1, 26 do
+        local Size = Random:NextInteger(2, 4)
+        local Flake = Make("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = Color3.new(1, 1, 1),
+            BackgroundTransparency = Random:NextNumber(0.15, 0.5),
+            Size = UDim2.fromOffset(Size, Size),
+            ZIndex = 3,
+        }, Root)
+        Round(Flake)
+        table.insert(Flakes, { Flake, Random:NextNumber(0, 1), Random:NextNumber(-0.05, 1), Random:NextNumber(0.035, 0.09), Random:NextNumber(0, 6) })
+    end
+
+    local Drops = {}
+    Step(function(Time, Delta)
+        Gradient.Rotation = (Gradient.Rotation + Delta * 25) % 360
+        Glow.Transparency = 0.7 + math.sin(Time * 2) * 0.1
+        Hat.Rotation = -18 + math.sin(Time * 1.6) * 3
+        Pompom.Position = UDim2.fromOffset(81 + math.sin(Time * 2.2) * 1.5, 27 + math.cos(Time * 2.2) * 1.5)
+
+        for Index, Bulb in Bulbs do
+            local On = math.sin(Time * 3 + Index * 1.7) > -0.2
+            Bulb.BackgroundTransparency = On and 0 or 0.65
+        end
+
+        for _, Data in Flakes do
+            Data[3] += Data[4] * Delta
+            if Data[3] > 1.04 then
+                Data[3] = -0.04
+                Data[2] = Random:NextNumber(0, 1)
+            end
+            Data[1].Position = UDim2.new(Data[2], math.sin(Time + Data[5]) * 6, Data[3], 0)
+        end
+
+        local Now = os.clock()
+        for _, Icicle in Icicles do
+            if Now > Icicle.Next then
+                Icicle.Next = Now + Random:NextNumber(4, 12)
+                local Drop = Make("Frame", {
+                    AnchorPoint = Vector2.new(0.5, 0),
+                    BackgroundColor3 = Color3.fromRGB(200, 230, 255),
+                    Size = UDim2.fromOffset(3, 4),
+                    ZIndex = 4,
+                }, Root)
+                Round(Drop)
+                table.insert(Drops, { Drop, Icicle.X, Icicle.Height + 2, 0 })
+            end
+        end
+        for Index = #Drops, 1, -1 do
+            local Drop = Drops[Index]
+            Drop[4] += Delta
+            Drop[3] += (20 + Drop[4] * 120) * Delta
+            Drop[1].Position = UDim2.new(Drop[2], 0, 0, Drop[3])
+            Drop[1].BackgroundTransparency = math.clamp(Drop[4] / 0.7, 0, 1)
+            if Drop[4] > 0.7 then
+                Drop[1]:Destroy()
+                table.remove(Drops, Index)
+            end
+        end
+    end)
+end
+
+--// ================= New Year ================= \\--
+local function BuildNewYear(Root, Step)
+    local Random = Random.new()
+    local Gold = Color3.fromRGB(255, 205, 80)
+    local Palette = {
+        Color3.fromRGB(255, 205, 80), Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 120, 255),
+        Color3.fromRGB(80, 200, 255), Color3.fromRGB(255, 90, 160), Color3.fromRGB(120, 255, 170),
+    }
+
+    local Gradient, Glow = MakeBorder(Root,
+        Seq(Gold, Color3.fromRGB(255, 250, 220), Color3.fromRGB(200, 120, 255), Color3.fromRGB(80, 200, 255), Gold),
+        2.5, Gold)
+
+    --// a string of hanging gold / silver / purple diamonds along the top
+    Make("Frame", {
+        BackgroundColor3 = Color3.fromRGB(255, 225, 150),
+        BackgroundTransparency = 0.3,
+        Position = UDim2.fromOffset(0, -1),
+        Size = UDim2.new(1, 0, 0, 1),
+        ZIndex = 5,
+    }, Root)
+    local Diamonds = {}
+    local DiamondColors = { Gold, Color3.fromRGB(225, 230, 240), Color3.fromRGB(190, 120, 255) }
+    for Index = 1, 22 do
+        local Diamond = Make("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = DiamondColors[(Index - 1) % #DiamondColors + 1],
+            Position = UDim2.new((Index - 0.5) / 22, 0, 0, 4),
+            Rotation = 45,
+            Size = UDim2.fromOffset(7, 7),
+            ZIndex = 6,
+        }, Root)
+        Round(Diamond, UDim.new(0, 1))
+        table.insert(Diamonds, Diamond)
+    end
+
+    --// banner above the window: "HAPPY NEW YEAR 2027" (a countdown on Dec 31)
+    local Banner = Make("Frame", {
+        AnchorPoint = Vector2.new(0.5, 1),
+        AutomaticSize = Enum.AutomaticSize.X,
+        BackgroundColor3 = Color3.fromRGB(18, 14, 36),
+        Position = UDim2.new(0.5, 0, 0, -6),
+        Size = UDim2.fromOffset(0, 24),
+        ZIndex = 20,
+    }, Root)
+    Round(Banner)
+    Make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, Banner)
+    local BannerStroke = Make("UIStroke", { Thickness = 1.5, Color = Color3.new(1, 1, 1) }, Banner)
+    local BannerStrokeGradient = Make("UIGradient", { Color = Seq(Gold, Color3.fromRGB(200, 120, 255), Gold) }, BannerStroke)
+    local BannerText = Make("TextLabel", {
+        AutomaticSize = Enum.AutomaticSize.X,
+        BackgroundTransparency = 1,
+        Font = Enum.Font.GothamBlack,
+        Size = UDim2.fromScale(0, 1),
+        Text = "",
+        TextColor3 = Color3.new(1, 1, 1),
+        TextSize = 13,
+        ZIndex = 21,
+    }, Banner)
+    local Shimmer = Make("UIGradient", {
+        Color = Seq(Gold, Gold, Color3.fromRGB(255, 255, 255), Gold, Gold),
+    }, BannerText)
+
+    --// party hat on the top-left corner
+    SpriteRows.PartyHat = SpriteRows.PartyHat or {
+        "....WWW....",
+        ".....W.....",
+        ".....P.....",
+        "....PPP....",
+        "....YYY....",
+        "...PPPPP...",
+        "...PPPPP...",
+        "..YYYYYYY..",
+        "..PPPPPPP..",
+        ".PPPPPPPPP.",
+        ".YYYYYYYYY.",
+        "WWWWWWWWWWW",
+    }
+    local Hat = BuildSprite(Root, SpriteRows.PartyHat, { P = {150, 80, 230}, Y = {255, 205, 80}, W = {255, 255, 255} }, 4, false, 22)
+    Hat.AnchorPoint = Vector2.new(0.5, 1)
+    Hat.Position = UDim2.fromOffset(22, 12)
+    Hat.Rotation = -20
+
+    --// twinkling stars sitting on the border
+    local Twinkles = {}
+    for Index = 1, 7 do
+        local Star = Make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Size = UDim2.fromOffset(9, 9), ZIndex = 8 }, Root)
+        Make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(255, 245, 210), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 1) }, Star)
+        Make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(255, 245, 210), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 1, 1, 0) }, Star)
+        table.insert(Twinkles, { Star, Index * 0.9 })
+    end
+    local function PlaceTwinkle(Star)
+        local Edge = Random:NextInteger(1, 4)
+        local T = Random:NextNumber(0.05, 0.95)
+        Star.Position = (Edge == 1 and UDim2.fromScale(T, 0)) or (Edge == 2 and UDim2.fromScale(T, 1))
+            or (Edge == 3 and UDim2.fromScale(0, T)) or UDim2.fromScale(1, T)
+    end
+    for _, Twinkle in Twinkles do
+        PlaceTwinkle(Twinkle[1])
+    end
+
+    --// confetti drifting down
+    local Confetti = {}
+    for _ = 1, 18 do
+        local Piece = Make("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = Palette[Random:NextInteger(1, #Palette)],
+            BackgroundTransparency = 0.25,
+            Size = UDim2.fromOffset(3, 6),
+            ZIndex = 3,
+        }, Root)
+        table.insert(Confetti, { Piece, Random:NextNumber(0, 1), Random:NextNumber(-0.05, 1), Random:NextNumber(0.04, 0.08), Random:NextNumber(-200, 200), Random:NextNumber(0, 6) })
+    end
+
+    --// fireworks: a rocket goes up and bursts into sparks that fall and fade
+    local Sparks = {} --// { Frame, BaseX (scale), X, Y (offset), VX, VY, Life, MaxLife }
+    local function Burst(BaseX, BaseY, Big)
+        local Color = Palette[Random:NextInteger(1, #Palette)]
+        local Second = Palette[Random:NextInteger(1, #Palette)]
+        local Amount = Big and 26 or 16
+        for Index = 1, Amount do
+            local Angle = (Index / Amount) * math.pi * 2 + Random:NextNumber(-0.15, 0.15)
+            local Speed = Random:NextNumber(45, Big and 110 or 80)
+            local Size = Random:NextInteger(2, 3)
+            local Spark = Make("Frame", {
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                BackgroundColor3 = Index % 3 == 0 and Second or Color,
+                Size = UDim2.fromOffset(Size, Size),
+                ZIndex = 9,
+            }, Root)
+            Round(Spark)
+            table.insert(Sparks, { Spark, BaseX, 0, BaseY, math.cos(Angle) * Speed, math.sin(Angle) * Speed, 0, Random:NextNumber(0.8, 1.2) })
+        end
+    end
+    local Rockets = {} --// { Frame, BaseX, Y, TargetY, Big }
+    local function Launch(Big)
+        --// bursts happen above the window or just beside its upper half
+        local BaseX, StartY, TargetY
+        local Where = Random:NextInteger(1, 5)
+        if Where <= 3 then
+            BaseX = Random:NextNumber(0.08, 0.92)
+            StartY, TargetY = -4, Random:NextNumber(-80, -40)
+        else
+            BaseX = Where == 4 and -0.02 or 1.02
+            StartY, TargetY = 60, Random:NextNumber(0, 40)
+        end
+        local Rocket = Make("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = Color3.fromRGB(255, 240, 200),
+            Size = UDim2.fromOffset(2, 5),
+            ZIndex = 9,
+        }, Root)
+        table.insert(Rockets, { Rocket, BaseX, StartY, TargetY, Big })
+    end
+
+    local NextLaunch = os.clock() + 0.5
+    local CelebrateUntil = 0
+    local LastYear = tonumber(os.date("%Y"))
+    local LastText = 0
+
+    Step(function(Time, Delta)
+        Gradient.Rotation = (Gradient.Rotation + Delta * 70) % 360
+        Glow.Transparency = 0.65 + math.sin(Time * 3) * 0.12
+        BannerStrokeGradient.Rotation = (BannerStrokeGradient.Rotation + Delta * 90) % 360
+        Shimmer.Offset = Vector2.new(((Time * 0.5) % 2) - 1, 0)
+        Hat.Rotation = -20 + math.sin(Time * 2) * 5
+
+        for Index, Diamond in Diamonds do
+            Diamond.Rotation = 45 + math.sin(Time * 2 + Index * 0.6) * 12
+        end
+
+        for _, Twinkle in Twinkles do
+            local Phase = (Time + Twinkle[2]) % 3
+            local Scale = Phase < 1 and math.sin(Phase * math.pi) or 0
+            Twinkle[1].Size = UDim2.fromOffset(9 * Scale, 9 * Scale)
+            if Phase > 2.9 then
+                PlaceTwinkle(Twinkle[1])
+            end
+        end
+
+        for _, Data in Confetti do
+            Data[3] += Data[4] * Delta
+            if Data[3] > 1.04 then
+                Data[3] = -0.04
+                Data[2] = Random:NextNumber(0, 1)
+            end
+            Data[1].Rotation = (Data[1].Rotation + Data[5] * Delta) % 360
+            Data[1].Position = UDim2.new(Data[2], math.sin(Time * 1.5 + Data[6]) * 8, Data[3], 0)
+        end
+
+        --// banner text (once a second is enough)
+        local Now = os.clock()
+        if Now - LastText > 1 then
+            LastText = Now
+            local Year = tonumber(os.date("%Y"))
+            if Year ~= LastYear then
+                LastYear = Year
+                CelebrateUntil = Now + 15 --// midnight! fireworks everywhere
+            end
+            local Month, Day = tonumber(os.date("%m")), tonumber(os.date("%d"))
+            if Month == 12 and Day == 31 then
+                local Left = 86400 - (tonumber(os.date("%H")) * 3600 + tonumber(os.date("%M")) * 60 + tonumber(os.date("%S")))
+                BannerText.Text = string.format("%d IN  %02d:%02d:%02d", NewYearNumber(), Left // 3600, (Left % 3600) // 60, Left % 60)
+            else
+                BannerText.Text = string.format("*  HAPPY NEW YEAR %d  *", NewYearNumber())
+            end
+        end
+
+        if Now > NextLaunch then
+            local Celebrating = Now < CelebrateUntil
+            NextLaunch = Now + (Celebrating and Random:NextNumber(0.1, 0.3) or Random:NextNumber(0.7, 1.8))
+            Launch(Celebrating or Random:NextNumber() < 0.2)
+        end
+
+        for Index = #Rockets, 1, -1 do
+            local Rocket = Rockets[Index]
+            Rocket[3] -= 140 * Delta
+            Rocket[1].Position = UDim2.new(Rocket[2], 0, 0, Rocket[3])
+            if Rocket[3] <= Rocket[4] then
+                Burst(Rocket[2], Rocket[3], Rocket[5])
+                Rocket[1]:Destroy()
+                table.remove(Rockets, Index)
+            end
+        end
+
+        for Index = #Sparks, 1, -1 do
+            local Spark = Sparks[Index]
+            Spark[7] += Delta
+            Spark[5] *= 1 - math.min(Delta * 2.2, 1) --// air slows them down
+            Spark[6] = Spark[6] * (1 - math.min(Delta * 2.2, 1)) + 60 * Delta --// and they fall
+            Spark[3] += Spark[5] * Delta
+            Spark[4] += Spark[6] * Delta
+            Spark[1].Position = UDim2.new(Spark[2], Spark[3], 0, Spark[4])
+            Spark[1].BackgroundTransparency = math.clamp(Spark[7] / Spark[8], 0, 1) ^ 2
+            if Spark[7] >= Spark[8] then
+                Spark[1]:Destroy()
+                table.remove(Sparks, Index)
+            end
+        end
+    end)
+end
+
+local Builders = { ["Christmas"] = BuildChristmas, ["New Year"] = BuildNewYear }
+
+local function ClearSeasonal()
+    if Seasonal then
+        for _, Connection in Seasonal.Connections do
+            Connection:Disconnect()
+        end
+        Seasonal.Root:Destroy()
+        Seasonal = nil
+    end
+end
+
+local function RestoreTheme()
+    if SeasonalThemeApplied and Library.CurrentTheme == SeasonalThemeApplied and not KittyEnabled then
+        Library:SetTheme(SeasonalThemeBefore or "Normal")
+    end
+    SeasonalThemeApplied = nil
+    SeasonalThemeBefore = nil
+end
+
+local function BuildSeasonal()
+    local Name = Library:GetSeasonalFrameName()
+    if Seasonal and Seasonal.Name == Name then
+        return
+    end
+    ClearSeasonal()
+
+    if not Name then
+        RestoreTheme()
+        return
+    end
+
+    --// matching colours (only when the kitty themes aren't on, they have their own)
+    if Library.SeasonalAutoTheme and not KittyEnabled and Library.Themes[Name] and Library.CurrentTheme ~= Name then
+        if not SeasonalThemeApplied then
+            SeasonalThemeBefore = Library.CurrentTheme
+        end
+        Library:SetTheme(Name)
+        SeasonalThemeApplied = Name
+    end
+
+    local MainFrame = Library.MainFrame
+    if not MainFrame then
+        return
+    end
+
+    local Root = Make("Frame", {
+        Name = "SeasonalFrame",
+        BackgroundTransparency = 1,
+        Size = UDim2.fromScale(1, 1),
+        ZIndex = 1400, --// over the window content, under the kitty decor; it never takes clicks
+    }, MainFrame)
+
+    local Connections = {}
+    Seasonal = { Root = Root, Connections = Connections, Name = Name }
+
+    local Steps = {}
+    local Started = os.clock()
+    Builders[Name](Root, function(Callback)
+        table.insert(Steps, Callback)
+    end)
+
+    table.insert(Connections, RunService.RenderStepped:Connect(function(Delta)
+        --// the kitty themes draw their own decorations, so step aside while one is on
+        local Show = ActiveDecor == nil and MainFrame.Visible and not Library.WindowFading
+        Root.Visible = Show
+        if not Show then
+            return
+        end
+        Delta = math.min(Delta, 0.1)
+        local Time = os.clock() - Started
+        for _, Callback in Steps do
+            Callback(Time, Delta)
+        end
+    end))
+end
+
+function Library:SetSeasonalFrame(Mode)
+    Library.SeasonalFrameMode = Mode or "Auto"
+    if Options.SeasonalFrameDropdown and Options.SeasonalFrameDropdown.Value ~= Library.SeasonalFrameMode then
+        Options.SeasonalFrameDropdown:SetValue(Library.SeasonalFrameMode)
+    end
+    ClearSeasonal()
+    BuildSeasonal()
+end
+
+--// checks the date once a minute so the frame changes by itself (Dec 26 -> 27, Jan 7 -> 8)
+local DateWatcher = nil
+function Library:_StartSeasonalFrame()
+    BuildSeasonal()
+    if not DateWatcher then
+        local Last = os.clock()
+        DateWatcher = RunService.Heartbeat:Connect(function()
+            if os.clock() - Last > 60 then
+                Last = os.clock()
+                if Library.SeasonalFrameMode == "Auto" then
+                    BuildSeasonal()
+                end
+            end
+        end)
+    end
+end
+
+Library:OnUnload(function()
+    if DateWatcher then
+        DateWatcher:Disconnect()
+        DateWatcher = nil
+    end
+    ClearSeasonal()
+end)
+
+function GroupboxFuncs:AddSeasonalFrameDropdown(Info)
+    Info = Info or {}
+    return self:AddDropdown("SeasonalFrameDropdown", {
+        Text = Info.Text or "Seasonal Frame",
+        Values = { "Auto", "Christmas", "New Year", "Off" },
+        Default = Library.SeasonalFrameMode or "Auto",
+        Callback = function(Value)
+            if Value ~= Library.SeasonalFrameMode or not Seasonal then
+                Library:SetSeasonalFrame(Value)
+            end
+            if Info.Callback then
+                Info.Callback(Value)
+            end
+        end,
+    })
+end
+end --// Seasonal frame
+
+
+--// ===== UI settings: glow, see-through window, open/close fade, blur and more ===== \\--
+--// Groupbox:AddUISettings()  -> neat foldable sections with everything about how the window looks.
+--// Extra options only show up when the thing they belong to is switched on (dependency boxes).
+--// (colour themes are separate: use AddThemeSelector / AddThemeDropdown for those)
+do
+--// ---------- see-through window ---------- \\--
+Library.WindowTransparency = Library.WindowTransparency or 0
+Library.IdleFade = Library.IdleFade or { Enabled = false, Amount = 0.6, Speed = 8 }
+local IdleCurrent = 0 --// extra see-through added while the mouse is away from the window
+local OriginalTransparency = setmetatable({}, { __mode = "k" })
+local TransparencyHooked = false
+
+local function CurrentAmount()
+    return 1 - (1 - Library.WindowTransparency) * (1 - IdleCurrent)
+end
+
+local function IsDecoration(Object)
+    return Object:FindFirstAncestor("SeasonalFrame") ~= nil or Object:FindFirstAncestor("KittyDecor") ~= nil
+end
+
+local function ApplyTransparencyTo(Object)
+    if not Object.Parent or not (Object == Library.MainFrame or Object.ClassName == "Frame" or Object.ClassName == "ScrollingFrame") then
+        return
+    end
+    if Object.Name == "SeasonalFrame" or Object.Name == "KittyDecor" or IsDecoration(Object) then
+        return
+    end
+    local Original = OriginalTransparency[Object]
+    if Original == nil then
+        if not Library.Toggled or Library.WindowFading then
+            return
+        end
+        Original = Object.BackgroundTransparency
+        OriginalTransparency[Object] = Original
+    end
+    if Original >= 1 then
+        return
+    end
+    Object.BackgroundTransparency = Original + (1 - Original) * CurrentAmount()
+end
+
+local function ApplyTransparencyAll()
+    local MainFrame = Library.MainFrame
+    if not MainFrame or Library.WindowFading then
+        return
+    end
+    ApplyTransparencyTo(MainFrame)
+    for _, Object in MainFrame:GetDescendants() do
+        ApplyTransparencyTo(Object)
+    end
+    if not TransparencyHooked then
+        TransparencyHooked = true
+        Library:GiveSignal(MainFrame.DescendantAdded:Connect(function(Object)
+            if CurrentAmount() > 0 then
+                task.defer(ApplyTransparencyTo, Object)
+            end
+        end))
+    end
+end
+
+function Library:SetWindowTransparency(Value)
+    Library.WindowTransparency = math.clamp(tonumber(Value) or 0, 0, 0.85)
+    ApplyTransparencyAll()
+end
+
+--// Fade the window out while the mouse is somewhere else, back in when it comes over
+local IdleLoop = nil
+function Library:SetIdleFade(Enabled, Amount)
+    if Amount then
+        Library.IdleFade.Amount = math.clamp(Amount, 0, 0.9)
+    end
+    Library.IdleFade.Enabled = Enabled == true
+    if Library.IdleFade.Enabled and not IdleLoop then
+        local LastApply = 0
+        IdleLoop = RunService.Heartbeat:Connect(function(Delta)
+            local MainFrame = Library.MainFrame
+            if not MainFrame or not Library.Toggled or Library.WindowFading then
+                return
+            end
+            local Over = Library:MouseIsOverFrame(MainFrame, Vector2.new(Mouse.X, Mouse.Y))
+            local Target = Over and 0 or Library.IdleFade.Amount
+            if IdleCurrent == Target then
+                return
+            end
+            IdleCurrent += (Target - IdleCurrent) * math.min(Delta * (Library.IdleFade.Speed or 8), 1)
+            if math.abs(IdleCurrent - Target) < 0.02 then
+                IdleCurrent = Target
+            elseif os.clock() - LastApply < 0.04 then
+                return
+            end
+            LastApply = os.clock()
+            ApplyTransparencyAll()
+        end)
+        Library:GiveSignal(IdleLoop)
+    elseif not Library.IdleFade.Enabled and IdleLoop then
+        IdleLoop:Disconnect()
+        IdleLoop = nil
+        IdleCurrent = 0
+        ApplyTransparencyAll()
+    end
+end
+
+--// ---------- glow around the window ---------- \\--
+Library.GlowSettings = Library.GlowSettings or {
+    Enabled = true, Strength = 0.6, Size = 20, Color = "Accent",
+    Pulse = false, PulseSpeed = 2.4, RainbowSpeed = 0.12, CustomColor = Color3.fromRGB(255, 255, 255),
+}
+local GlowLoop = nil
+
+local function AccentGlowColor()
+    return Library:GetBetterColor(Library.Scheme.AccentColor, -1)
+end
+
+local function ApplyGlow()
+    local Glow = Library.WindowGlow
+    if not Glow then
+        return
+    end
+    local Settings = Library.GlowSettings
+    Glow.Visible = Settings.Enabled
+    Glow.Position = UDim2.fromOffset(-Settings.Size, -Settings.Size)
+    Glow.Size = UDim2.new(1, Settings.Size * 2, 1, Settings.Size * 2)
+    Glow.ImageTransparency = 1 - Settings.Strength
+    if Settings.Color == "Soft White" then
+        Glow.ImageColor3 = Color3.fromRGB(235, 240, 255)
+    elseif Settings.Color == "Custom" then
+        Glow.ImageColor3 = Settings.CustomColor
+    elseif Settings.Color == "Accent" then
+        Glow.ImageColor3 = AccentGlowColor()
+    end
+
+    local Animate = Settings.Enabled and (Settings.Pulse or Settings.Color == "Rainbow" or Settings.Color == "Accent")
+    if Animate and not GlowLoop then
+        GlowLoop = RunService.RenderStepped:Connect(function()
+            local Now = os.clock()
+            local Live = Library.GlowSettings
+            if Live.Color == "Rainbow" then
+                Glow.ImageColor3 = Color3.fromHSV((Now * (Live.RainbowSpeed or 0.12)) % 1, 0.75, 1)
+            elseif Live.Color == "Accent" then
+                Glow.ImageColor3 = AccentGlowColor() --// the theme can change at any time
+            end
+            local Strength = Live.Strength
+            if Live.Pulse then
+                Strength = Strength * (0.6 + 0.4 * (0.5 + 0.5 * math.sin(Now * (Live.PulseSpeed or 2.4))))
+            end
+            Glow.ImageTransparency = 1 - Strength
+        end)
+        Library:GiveSignal(GlowLoop)
+    elseif not Animate and GlowLoop then
+        GlowLoop:Disconnect()
+        GlowLoop = nil
+    end
+end
+Library.ApplyGlowSettings = ApplyGlow
+
+function Library:SetGlow(State: boolean)
+    Library.GlowSettings.Enabled = State == true
+    ApplyGlow()
+end
+
+--// ---------- background blur (can be switched on any time now) ---------- \\--
+Library.BackgroundBlurSize = Library.BackgroundBlurSize or 18
+function Library:SetBackgroundBlur(Enabled)
+    Library.BackgroundBlur = Enabled == true
+    local Blur = Library.BackgroundBlurInstance
+    if Enabled and not Blur then
+        pcall(function()
+            Blur = Instance.new("BlurEffect")
+            Blur.Name = "ObsidianBackgroundBlur"
+            Blur.Size = 0
+            Blur.Parent = game:GetService("Lighting")
+        end)
+        Library.BackgroundBlurInstance = Blur
+    end
+    if Blur then
+        TweenService:Create(Blur, Library.WindowAnimationInfo, {
+            Size = (Enabled and Library.Toggled) and Library.BackgroundBlurSize or 0,
+        }):Play()
+    end
+end
+
+--// ---------- open / close fade ---------- \\--
+Library.ToggleFadePieces = Library.ToggleFadePieces or 7
+function Library:SetToggleFade(Enabled, Style, Seconds)
+    Library.Animations = Library.Animations or {}
+    if Enabled ~= nil then
+        Library.Animations.ToggleWindow = Enabled == true
+    end
+    if Style then
+        Library.ToggleFadeStyle = Style
+    end
+    if Seconds then
+        local Old = Library.WindowAnimationInfo
+        Library.WindowAnimationInfo = TweenInfo.new(math.clamp(Seconds, 0.1, 1.5), Old.EasingStyle, Old.EasingDirection)
+    end
+end
+
+--// ---------- the settings panel ---------- \\--
+local UIScales = { "75%", "90%", "100%", "110%", "125%", "150%" }
+
+function GroupboxFuncs:AddUISettings(Info)
+    Info = Info or {}
+    local Prefix = Info.Prefix or "UI_"
+    local Window = Library.Window
+    local Sections = {}
+
+    local function Section(Name, Text, Open)
+        local Box = self:AddCollapsible(Prefix .. Name, { Text = Text, Open = Open == true })
+        table.insert(Sections, Box)
+        return Box
+    end
+
+    --// shows Box only while every { Element, Value } pair matches
+    local function Needs(Box, ...)
+        Box:SetupDependencies({ ... })
+        return Box
+    end
+
+    --// ================= Window ================= \\--
+    local WindowBox = Section("WindowSection", "Window", true)
+    WindowBox:AddSlider(Prefix .. "Transparency", {
+        Text = "See-through",
+        Default = math.floor(Library.WindowTransparency * 100),
+        Min = 0, Max = 85, Rounding = 0, Suffix = "%",
+        Callback = function(Value)
+            Library:SetWindowTransparency(Value / 100)
+        end,
+    })
+    local IdleToggle = WindowBox:AddToggle(Prefix .. "IdleFade", {
+        Text = "Fade when mouse leaves",
+        Tooltip = "The window gets see-through while your mouse is somewhere else",
+        Default = Library.IdleFade.Enabled,
+        Callback = function(Value)
+            Library:SetIdleFade(Value)
+        end,
+    })
+    local IdleBox = Needs(WindowBox:AddDependencyBox(), { IdleToggle, true })
+    IdleBox:AddSlider(Prefix .. "IdleAmount", {
+        Text = "Faded to",
+        Default = math.floor(Library.IdleFade.Amount * 100),
+        Min = 10, Max = 90, Rounding = 0, Suffix = "%",
+        Callback = function(Value)
+            Library.IdleFade.Amount = Value / 100
+        end,
+    })
+    IdleBox:AddSlider(Prefix .. "IdleSpeed", {
+        Text = "Fade speed",
+        Default = Library.IdleFade.Speed or 8,
+        Min = 2, Max = 20, Rounding = 0, Suffix = "x",
+        Callback = function(Value)
+            Library.IdleFade.Speed = Value
+        end,
+    })
+    WindowBox:AddDivider()
+    WindowBox:AddSlider(Prefix .. "Corners", {
+        Text = "Corner roundness",
+        Default = Library.CornerRadius or 4,
+        Min = 0, Max = 14, Rounding = 0, Suffix = "px",
+        Callback = function(Value)
+            if Window and Window.SetCornerRadius then
+                Window:SetCornerRadius(Value)
+            end
+        end,
+    })
+    WindowBox:AddDropdown(Prefix .. "Scale", {
+        Text = "UI size",
+        Values = UIScales,
+        Default = tostring(math.floor((Library.DPIScale or 1) * 100 + 0.5)) .. "%",
+        Callback = function(Value)
+            local Number = tonumber((tostring(Value):gsub("%%", "")))
+            if Number then
+                Library:SetDPIScale(Number)
+            end
+        end,
+    })
+
+    --// ================= Glow ================= \\--
+    local Glow = Library.GlowSettings
+    local GlowBox = Section("GlowSection", "Glow", false)
+    local GlowToggle = GlowBox:AddToggle(Prefix .. "Glow", {
+        Text = "Glow around window",
+        Default = Glow.Enabled,
+        Callback = function(Value)
+            Glow.Enabled = Value
+            ApplyGlow()
+        end,
+    })
+    local GlowOn = Needs(GlowBox:AddDependencyBox(), { GlowToggle, true })
+    local GlowColor = GlowOn:AddDropdown(Prefix .. "GlowColor", {
+        Text = "Glow colour",
+        Values = { "Accent", "Rainbow", "Soft White", "Custom" },
+        Default = Glow.Color,
+        Callback = function(Value)
+            Glow.Color = Value
+            ApplyGlow()
+        end,
+    })
+    Needs(GlowOn:AddDependencyBox(), { GlowColor, "Rainbow" }):AddSlider(Prefix .. "RainbowSpeed", {
+        Text = "Rainbow speed",
+        Default = math.floor((Glow.RainbowSpeed or 0.12) * 100),
+        Min = 2, Max = 60, Rounding = 0,
+        Callback = function(Value)
+            Glow.RainbowSpeed = Value / 100
+        end,
+    })
+    Needs(GlowOn:AddDependencyBox(), { GlowColor, "Custom" }):AddLabel("Custom colour"):AddColorPicker(Prefix .. "GlowCustom", {
+        Title = "Glow colour",
+        Default = Glow.CustomColor,
+        Callback = function(Value)
+            Glow.CustomColor = Value
+            ApplyGlow()
+        end,
+    })
+    GlowOn:AddSlider(Prefix .. "GlowStrength", {
+        Text = "Strength",
+        Default = math.floor(Glow.Strength * 100),
+        Min = 5, Max = 100, Rounding = 0, Suffix = "%",
+        Callback = function(Value)
+            Glow.Strength = Value / 100
+            ApplyGlow()
+        end,
+    })
+    GlowOn:AddSlider(Prefix .. "GlowSize", {
+        Text = "Spread",
+        Default = Glow.Size,
+        Min = 6, Max = 60, Rounding = 0, Suffix = "px",
+        Callback = function(Value)
+            Glow.Size = Value
+            ApplyGlow()
+        end,
+    })
+    local PulseToggle = GlowOn:AddToggle(Prefix .. "GlowPulse", {
+        Text = "Breathing glow",
+        Default = Glow.Pulse,
+        Callback = function(Value)
+            Glow.Pulse = Value
+            ApplyGlow()
+        end,
+    })
+    Needs(GlowOn:AddDependencyBox(), { PulseToggle, true }):AddSlider(Prefix .. "PulseSpeed", {
+        Text = "Breath speed",
+        Default = math.floor((Glow.PulseSpeed or 2.4) * 10),
+        Min = 5, Max = 80, Rounding = 0,
+        Callback = function(Value)
+            Glow.PulseSpeed = Value / 10
+        end,
+    })
+
+    --// ================= Open / Close ================= \\--
+    local FadeBox = Section("FadeSection", "Open / Close", false)
+    local FadeToggle = FadeBox:AddToggle(Prefix .. "Fade", {
+        Text = "Fade when opening / closing",
+        Default = Library.Animations and Library.Animations.ToggleWindow == true,
+        Callback = function(Value)
+            Library:SetToggleFade(Value)
+        end,
+    })
+    local FadeOn = Needs(FadeBox:AddDependencyBox(), { FadeToggle, true })
+    local FadeStyle = FadeOn:AddDropdown(Prefix .. "FadeStyle", {
+        Text = "Fade style",
+        Values = { "Pieces", "Sweep", "Ripple", "Classic" },
+        Default = Library.ToggleFadeStyle or "Pieces",
+        Callback = function(Value)
+            Library:SetToggleFade(nil, Value)
+        end,
+    })
+    FadeOn:AddSlider(Prefix .. "FadeSpeed", {
+        Text = "Fade time",
+        Default = math.floor(Library.WindowAnimationInfo.Time * 100 + 0.5) / 100,
+        Min = 0.1, Max = 1.2, Rounding = 2, Suffix = "s",
+        Callback = function(Value)
+            Library:SetToggleFade(nil, nil, Value)
+        end,
+    })
+    Needs(FadeOn:AddDependencyBox(), { FadeStyle, "Pieces" }):AddSlider(Prefix .. "FadePieces", {
+        Text = "Pieces across",
+        Tooltip = "More = smaller pieces",
+        Default = Library.ToggleFadePieces,
+        Min = 3, Max = 16, Rounding = 0,
+        Callback = function(Value)
+            Library.ToggleFadePieces = Value
+        end,
+    })
+    FadeOn:AddSlider(Prefix .. "FadeSpread", {
+        Text = "Spread",
+        Tooltip = "How far apart the pieces fade (0 = all together)",
+        Default = math.floor((Library.ToggleFadeSpread or 1.1) * 100),
+        Min = 0, Max = 250, Rounding = 0, Suffix = "%",
+        Callback = function(Value)
+            Library.ToggleFadeSpread = Value / 100
+        end,
+    })
+    FadeBox:AddDivider()
+    local BlurToggle = FadeBox:AddToggle(Prefix .. "Blur", {
+        Text = "Blur game behind UI",
+        Default = Library.BackgroundBlur == true,
+        Callback = function(Value)
+            Library:SetBackgroundBlur(Value)
+        end,
+    })
+    Needs(FadeBox:AddDependencyBox(), { BlurToggle, true }):AddSlider(Prefix .. "BlurSize", {
+        Text = "Blur amount",
+        Default = Library.BackgroundBlurSize,
+        Min = 4, Max = 40, Rounding = 0,
+        Callback = function(Value)
+            Library.BackgroundBlurSize = Value
+            if Library.BackgroundBlur then
+                Library:SetBackgroundBlur(true)
+            end
+        end,
+    })
+
+    --// ================= Extras ================= \\--
+    local ExtraBox = Section("ExtraSection", "Extras", false)
+    ExtraBox:AddDropdown("SeasonalFrameDropdown", {
+        Text = "Seasonal frame",
+        Values = { "Auto", "Christmas", "New Year", "Off" },
+        Default = Library.SeasonalFrameMode or "Auto",
+        Callback = function(Value)
+            if Value ~= Library.SeasonalFrameMode then
+                Library:SetSeasonalFrame(Value)
+            end
+        end,
+    })
+    ExtraBox:AddToggle(Prefix .. "AnimatedBackground", {
+        Text = "Moving background",
+        Default = Library.AnimatedBackgroundUserEnabled ~= false,
+        Callback = function(Value)
+            Library.AnimatedBackgroundUserEnabled = Value
+            if Library.CurrentTheme then
+                Library:SetTheme(Library.CurrentTheme)
+            else
+                Library:SetAnimatedBackground(Value)
+            end
+        end,
+    })
+    local SpinToggle = ExtraBox:AddToggle(Prefix .. "TabSpin", {
+        Text = "Spinning tab icon",
+        Default = Library.TabIconSpin ~= false,
+        Callback = function(Value)
+            Library.TabIconSpin = Value
+        end,
+    })
+    Needs(ExtraBox:AddDependencyBox(), { SpinToggle, true }):AddSlider(Prefix .. "TabSpinSpeed", {
+        Text = "Spin speed",
+        Default = Library.TabIconSpinSpeed or 120,
+        Min = 20, Max = 720, Rounding = 0, Suffix = "°/s",
+        Callback = function(Value)
+            Library.TabIconSpinSpeed = Value
+        end,
+    })
+    ExtraBox:AddToggle(Prefix .. "Cursor", {
+        Text = "Custom cursor",
+        Default = Library.ShowCustomCursor ~= false,
+        Callback = function(Value)
+            Library.ShowCustomCursor = Value
+        end,
+    })
+    ExtraBox:AddDropdown(Prefix .. "NotifySide", {
+        Text = "Notifications",
+        Values = { "Right", "Left" },
+        Default = "Right",
+        Callback = function(Value)
+            Library:SetNotifySide(Value)
+        end,
+    })
+
+    --// one click back to a tidy look
+    self:AddButton({
+        Text = "Clean look",
+        Tooltip = "Solid window, soft glow, rounded corners, fade in pieces",
+        Func = function()
+            local Defaults = {
+                [Prefix .. "Transparency"] = 0, [Prefix .. "IdleFade"] = false, [Prefix .. "Corners"] = 6,
+                [Prefix .. "Glow"] = true, [Prefix .. "GlowColor"] = "Accent", [Prefix .. "GlowStrength"] = 45,
+                [Prefix .. "GlowSize"] = 18, [Prefix .. "GlowPulse"] = false, [Prefix .. "Fade"] = true,
+                [Prefix .. "FadeStyle"] = "Pieces", [Prefix .. "FadeSpeed"] = 0.35, [Prefix .. "FadePieces"] = 7,
+                [Prefix .. "FadeSpread"] = 110,
+            }
+            for Index, Value in Defaults do
+                local Option = Options[Index] or Toggles[Index]
+                if Option and Option.SetValue then
+                    Option:SetValue(Value)
+                end
+            end
+            Library:Notify({ Title = "UI", Description = "Clean look applied", Time = 2 })
+        end,
+    })
+
+    ApplyGlow()
+    return Sections
+end
+end --// UI settings
+
 end --// Kitty themes
 
 --// Sidebar toggle for UI Settings (saved by SaveManager like any toggle) \\--
@@ -17865,6 +17394,7 @@ function Library:CreateWindow(WindowInfo)
             end,
             Parent = MainFrame,
         })
+        Library.WindowGlow = Glow
         Library:MakeLine(MainFrame, {
             Position = UDim2.fromOffset(0, 48),
             Size = UDim2.new(1, 0, 0, 1),
@@ -23311,11 +22841,16 @@ function Library:CreateWindow(WindowInfo)
     local TextProperties = { "BackgroundTransparency", "TextTransparency" }
     local StrokeProperties = { "Transparency" }
 
-    local function FadeInstance(Desc, Properties)
+    local function FadeInstance(Desc, Properties, Delay)
         local Cache = TransparencyCache[Desc]
         if not Cache then
             Cache = {}
             TransparencyCache[Desc] = Cache
+        end
+
+        local Info = Library.WindowAnimationInfo
+        if Delay and Delay > 0 then
+            Info = TweenInfo.new(Info.Time, Info.EasingStyle, Info.EasingDirection, 0, false, Delay)
         end
 
         for _, Prop in Properties do
@@ -23324,11 +22859,40 @@ function Library:CreateWindow(WindowInfo)
             end
 
             if Cache[Prop] ~= nil and Cache[Prop] ~= 1 then
-                TweenService:Create(Desc, Library.WindowAnimationInfo, {
+                TweenService:Create(Desc, Info, {
                     [Prop] = Library.Toggled and Cache[Prop] or 1,
                 }):Play()
             end
         end
+    end
+
+    --// When each part of the window starts fading, so it comes and goes in pieces
+    local FadeSeed = 0
+    local function PieceDelay(Object, Spread, Style, Opening)
+        if Spread <= 0 or Style == "Classic" then
+            return 0
+        end
+        local Gui = Object:IsA("GuiObject") and Object or Object:FindFirstAncestorWhichIsA("GuiObject")
+        local Size = MainFrame.AbsoluteSize
+        if not Gui or Size.X < 1 or Size.Y < 1 then
+            return 0
+        end
+        local Center = Gui.AbsolutePosition + Gui.AbsoluteSize / 2 - MainFrame.AbsolutePosition
+        local X = math.clamp(Center.X / Size.X, 0, 1)
+        local Y = math.clamp(Center.Y / Size.Y, 0, 1)
+        local T
+        if Style == "Sweep" then
+            T = (X + Y) / 2
+        elseif Style == "Ripple" then
+            T = math.clamp(math.sqrt((X - 0.5) ^ 2 + (Y - 0.5) ^ 2) / 0.7072, 0, 1)
+        else --// Pieces: the window is cut into blocks that each pick their own moment
+            local Hash = math.sin(math.floor(X * (Library.ToggleFadePieces or 7)) * 12.9898 + math.floor(Y * math.max((Library.ToggleFadePieces or 7) - 1, 2)) * 78.233 + FadeSeed) * 43758.5453
+            T = Hash - math.floor(Hash)
+        end
+        if not Opening and Style ~= "Pieces" then
+            T = 1 - T
+        end
+        return T * Spread
     end
 
     --// Which of the two shells is on screen depends on both the toggle and whether
@@ -23346,8 +22910,9 @@ function Library:CreateWindow(WindowInfo)
             return
         end
 
+        local BlurEffectInstance = Library.BackgroundBlurInstance
         if Library.BackgroundBlur and BlurEffectInstance then
-            local targetSize = (typeof(Value) == "boolean" and Value or not Library.Toggled) and 18 or 0
+            local targetSize = (typeof(Value) == "boolean" and Value or not Library.Toggled) and (Library.BackgroundBlurSize or 18) or 0
             TweenService:Create(BlurEffectInstance, Library.WindowAnimationInfo, {Size = targetSize}):Play()
         end
 
@@ -23369,41 +22934,84 @@ function Library:CreateWindow(WindowInfo)
 
         if Library.Animations and Library.Animations.ToggleWindow == true then
             local FadeTime = Library.WindowAnimationInfo.Time
+            local Style = Library.ToggleFadeStyle or "Pieces"
+            local Spread = Style == "Classic" and 0 or FadeTime * (Library.ToggleFadeSpread or 1.1)
+            local Opening = Library.Toggled
+            FadeSeed = math.random() * 1000
             Fading = true
+            Library.WindowFading = true
 
-            if Library.Toggled and not Minimized then
+            if Opening and not Minimized then
                 MainFrame.Visible = true
             end
 
-            if Library.Toggled then
-				FadeInstance(MainFrame, { "BackgroundTransparency" })
-				task.wait(FadeTime / 2)
-			else
-				task.delay(FadeTime / 2, FadeInstance, MainFrame, { "BackgroundTransparency" })
-			end
+            --// decorations redraw every frame, so they just hide until the fade is done
+            local Decor = {}
+            for _, Child in MainFrame:GetChildren() do
+                if Child.Name == "KittyDecor" or Child.Name == "SeasonalFrame" then
+                    table.insert(Decor, Child)
+                    Child.Visible = false
+                end
+            end
+
+            --// a tiny zoom along with the fade
+            if MainWindowScale and not Minimized then
+                MainWindowScale.Scale = Opening and 0.96 or 1
+                TweenService:Create(MainWindowScale, TweenInfo.new(FadeTime + Spread, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                    Scale = Opening and 1 or 0.96,
+                }):Play()
+            end
+
+            if Opening then
+                FadeInstance(MainFrame, { "BackgroundTransparency" })
+                task.wait(FadeTime / 2)
+            else
+                task.delay(Spread + FadeTime / 2, FadeInstance, MainFrame, { "BackgroundTransparency" })
+            end
 
             for _, Instance in MainFrame:GetDescendants() do
                 if Instance == TopBar then
                     continue
                 end
 
+                local InDecor = false
+                for _, Root in Decor do
+                    if Instance:IsDescendantOf(Root) then
+                        InDecor = true
+                        break
+                    end
+                end
+                if InDecor then
+                    continue
+                end
+
                 if Instance:IsA("GuiObject") then
+                    local Delay = PieceDelay(Instance, Spread, Style, Opening)
                     local ClassName = Instance.ClassName
                     if ClassName == "ImageLabel" or ClassName == "ImageButton" then
-                        FadeInstance(Instance, ImageProperties)
+                        FadeInstance(Instance, ImageProperties, Delay)
                     elseif ClassName == "TextLabel" or ClassName == "TextBox" or ClassName == "TextButton" then
-                        FadeInstance(Instance, TextProperties)
+                        FadeInstance(Instance, TextProperties, Delay)
                     else
-                        FadeInstance(Instance, GuiProperties)
+                        FadeInstance(Instance, GuiProperties, Delay)
                     end
                 elseif Instance.ClassName == "UIStroke" then
-                    FadeInstance(Instance, StrokeProperties)
+                    FadeInstance(Instance, StrokeProperties, PieceDelay(Instance, Spread, Style, Opening))
                 end
             end
 
-            task.delay(FadeTime, function()
+            task.delay(FadeTime + Spread, function()
                 ApplyWindowVisibility()
+                if not Opening and MainWindowScale and not Minimized then
+                    MainWindowScale.Scale = 1
+                end
+                for _, Root in Decor do
+                    if Root.Parent then
+                        Root.Visible = true
+                    end
+                end
                 Fading = false
+                Library.WindowFading = false
             end)
         else
             ApplyWindowVisibility()
@@ -24807,6 +24415,23 @@ function Library:Unload()
     Library.KeybindContainer = nil
 
     getgenv().Library = nil
+end
+
+--// Show the seasonal frame (Christmas / New Year) as soon as the window exists
+do
+    local CreateWindow = Library.CreateWindow
+    function Library:CreateWindow(...)
+        local Window = CreateWindow(self, ...)
+        if Library.AutoSeasonalFrame ~= false then
+            task.defer(function()
+                local Ok, Err = pcall(Library._StartSeasonalFrame, Library)
+                if not Ok then
+                    warn("[Obsidian] seasonal frame:", Err)
+                end
+            end)
+        end
+        return Window
+    end
 end
 
 getgenv().Library = Library
