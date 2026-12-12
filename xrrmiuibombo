@@ -2230,8 +2230,11 @@ end
 
 function Library:SetGlow(State: boolean)
     assert(typeof(State) == "boolean", "Expected boolean for State, got: " .. typeof(State))
-    if Library.WindowGlow then
-        Library.WindowGlow.Visible = State
+    if Library.ApplyGlowSettings then
+        Library.GlowSettings.Enabled = State
+        Library.ApplyGlowSettings()
+    elseif Library.WindowGlowImage then
+        Library.WindowGlowImage.Visible = State
     end
 end
 
@@ -12393,6 +12396,9 @@ function Library:ClearThemeLook()
     if Library.AnimatedBackground then
         Library.AnimatedBackground:SetEnabled(false)
     end
+    if Library.RefreshThemeFX then
+        task.defer(Library.RefreshThemeFX, Library, true)
+    end
 
     local Image = Library.ThemeImage
     if Image and Image.Parent then
@@ -12433,7 +12439,7 @@ function Library:SetTheme(Name: string)
         local Bg = Library.Scheme.BackgroundColor
         local IsLight = (0.299 * Bg.R + 0.587 * Bg.G + 0.114 * Bg.B) > 0.5
         Animated:SetTransparency(IsLight and 0.97 or nil)
-        Animated:SetEnabled(Theme.Animated ~= false and Library.AnimatedBackgroundUserEnabled ~= false)
+        Animated:SetEnabled(false) --// the moving background is turned off
     end
 
     return true
@@ -12451,17 +12457,8 @@ function Library:AddThemeSelector(Groupbox)
         end,
     })
 
-    Groupbox:AddToggle("Library_AnimatedBackground", {
-        Text = "Animated Background",
-        Default = Library.AnimatedBackgroundUserEnabled ~= false,
-        Callback = function(Value)
-            Library.AnimatedBackgroundUserEnabled = Value
-            Library:SetTheme(Library.CurrentTheme or "Normal")
-        end,
-    })
-
     if Library.SaveManager then
-        Library.SaveManager:SetIgnoreIndexes({ "Library_ThemeList", "Library_AnimatedBackground" })
+        Library.SaveManager:SetIgnoreIndexes({ "Library_ThemeList" })
     end
 
     return Dropdown
@@ -15776,14 +15773,15 @@ local function CurrentAmount()
 end
 
 local function IsDecoration(Object)
-    return Object:FindFirstAncestor("SeasonalFrame") ~= nil or Object:FindFirstAncestor("KittyDecor") ~= nil
+    return Object:FindFirstAncestor("ThemeFX") ~= nil or Object:FindFirstAncestor("WindowGlowFX") ~= nil
+        or Object:FindFirstAncestor("KittyDecor") ~= nil
 end
 
 local function ApplyTransparencyTo(Object)
     if not Object.Parent or not (Object == Library.MainFrame or Object.ClassName == "Frame" or Object.ClassName == "ScrollingFrame") then
         return
     end
-    if Object.Name == "SeasonalFrame" or Object.Name == "KittyDecor" or IsDecoration(Object) then
+    if Object.Name == "ThemeFX" or Object.Name == "WindowGlowFX" or Object.Name == "KittyDecor" or IsDecoration(Object) then
         return
     end
     local Original = OriginalTransparency[Object]
@@ -15862,52 +15860,116 @@ function Library:SetIdleFade(Enabled, Amount)
 end
 
 --// ---------- glow around the window ---------- \\--
+--// Drawn with soft rings of outline around the window, so it doesn't depend on an image loading.
 Library.GlowSettings = Library.GlowSettings or {
-    Enabled = true, Strength = 0.6, Size = 20, Color = "Accent",
+    Enabled = true, Strength = 0.6, Size = 22, Color = "Accent",
     Pulse = false, PulseSpeed = 2.4, RainbowSpeed = 0.12, CustomColor = Color3.fromRGB(255, 255, 255),
 }
+local GLOW_RINGS = 12
+local GlowRings = nil --// { Root, Rings = { { Frame, Stroke, Corner } } }
 local GlowLoop = nil
 
-local function AccentGlowColor()
-    return Library:GetBetterColor(Library.Scheme.AccentColor, -1)
+local function BuildGlowRings()
+    local MainFrame = Library.MainFrame
+    if not MainFrame then
+        return nil
+    end
+    if GlowRings and GlowRings.Root.Parent == MainFrame then
+        return GlowRings
+    end
+    local Root = Instance.new("Frame")
+    Root.Name = "WindowGlowFX"
+    Root.BackgroundTransparency = 1
+    Root.BorderSizePixel = 0
+    Root.Size = UDim2.fromScale(1, 1)
+    Root.ZIndex = 0
+    pcall(function()
+        Root.Interactable = false
+    end)
+    Root.Parent = MainFrame
+
+    local Rings = {}
+    for Index = 1, GLOW_RINGS do
+        local Ring = Instance.new("Frame")
+        Ring.AnchorPoint = Vector2.new(0.5, 0.5)
+        Ring.BackgroundTransparency = 1
+        Ring.BorderSizePixel = 0
+        Ring.Position = UDim2.fromScale(0.5, 0.5)
+        Ring.ZIndex = 0
+        Ring.Parent = Root
+        local Corner = Instance.new("UICorner")
+        Corner.Parent = Ring
+        local Stroke = Instance.new("UIStroke")
+        Stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        Stroke.LineJoinMode = Enum.LineJoinMode.Round
+        Stroke.Parent = Ring
+        Rings[Index] = { Ring, Stroke, Corner }
+    end
+    GlowRings = { Root = Root, Rings = Rings }
+
+    --// the old image glow is replaced by this one
+    if Library.WindowGlowImage then
+        Library.WindowGlowImage.Visible = false
+    end
+    return GlowRings
 end
 
-local function ApplyGlow()
-    local Glow = Library.WindowGlow
-    if not Glow then
+local function GlowColorNow(Now)
+    local Settings = Library.GlowSettings
+    if Settings.Color == "Rainbow" then
+        return Color3.fromHSV((Now * (Settings.RainbowSpeed or 0.12)) % 1, 0.7, 1)
+    elseif Settings.Color == "Soft White" then
+        return Color3.fromRGB(235, 240, 255)
+    elseif Settings.Color == "Custom" then
+        return Settings.CustomColor
+    end
+    return Library.Scheme.AccentColor
+end
+
+local function PaintGlow(Now)
+    if not GlowRings then
         return
     end
     local Settings = Library.GlowSettings
-    Glow.Visible = Settings.Enabled
-    Glow.Position = UDim2.fromOffset(-Settings.Size, -Settings.Size)
-    Glow.Size = UDim2.new(1, Settings.Size * 2, 1, Settings.Size * 2)
-    Glow.ImageTransparency = 1 - Settings.Strength
-    if Settings.Color == "Soft White" then
-        Glow.ImageColor3 = Color3.fromRGB(235, 240, 255)
-    elseif Settings.Color == "Custom" then
-        Glow.ImageColor3 = Settings.CustomColor
-    elseif Settings.Color == "Accent" then
-        Glow.ImageColor3 = AccentGlowColor()
+    local Color = GlowColorNow(Now)
+    local Strength = Settings.Strength
+    if Settings.Pulse then
+        Strength = Strength * (0.55 + 0.45 * (0.5 + 0.5 * math.sin(Now * (Settings.PulseSpeed or 2.4))))
     end
+    for Index, Data in GlowRings.Rings do
+        local Fall = 1 - (Index - 1) / GLOW_RINGS --// 1 at the window edge, ~0 at the outside
+        Data[2].Color = Color
+        Data[2].Transparency = 1 - math.clamp(Strength * 0.5 * Fall ^ 2.2, 0, 1)
+    end
+end
 
-    local Animate = Settings.Enabled and (Settings.Pulse or Settings.Color == "Rainbow" or Settings.Color == "Accent")
-    if Animate and not GlowLoop then
+local function ApplyGlow()
+    local Rings = BuildGlowRings()
+    if not Rings then
+        return
+    end
+    local Settings = Library.GlowSettings
+    Rings.Root.Visible = Settings.Enabled and not Library.WindowFading
+
+    local Step = math.max(Settings.Size, 4) / GLOW_RINGS
+    local Corner = Library.CornerRadius or 4
+    for Index, Data in Rings.Rings do
+        local Out = (Index - 1) * Step
+        Data[1].Size = UDim2.new(1, Out * 2, 1, Out * 2)
+        Data[3].CornerRadius = UDim.new(0, Corner + Out)
+        Data[2].Thickness = Step + 1
+    end
+    PaintGlow(os.clock())
+
+    if Settings.Enabled and not GlowLoop then
+        --// keeps up with theme colour changes, rainbow and breathing
         GlowLoop = RunService.RenderStepped:Connect(function()
-            local Now = os.clock()
-            local Live = Library.GlowSettings
-            if Live.Color == "Rainbow" then
-                Glow.ImageColor3 = Color3.fromHSV((Now * (Live.RainbowSpeed or 0.12)) % 1, 0.75, 1)
-            elseif Live.Color == "Accent" then
-                Glow.ImageColor3 = AccentGlowColor() --// the theme can change at any time
+            if GlowRings and GlowRings.Root.Parent and GlowRings.Root.Visible then
+                PaintGlow(os.clock())
             end
-            local Strength = Live.Strength
-            if Live.Pulse then
-                Strength = Strength * (0.6 + 0.4 * (0.5 + 0.5 * math.sin(Now * (Live.PulseSpeed or 2.4))))
-            end
-            Glow.ImageTransparency = 1 - Strength
         end)
         Library:GiveSignal(GlowLoop)
-    elseif not Animate and GlowLoop then
+    elseif not Settings.Enabled and GlowLoop then
         GlowLoop:Disconnect()
         GlowLoop = nil
     end
@@ -15918,6 +15980,449 @@ function Library:SetGlow(State: boolean)
     Library.GlowSettings.Enabled = State == true
     ApplyGlow()
 end
+
+--// ---------- theme effects: fireworks, snow, stars... drawn inside the window ---------- \\--
+--// Only the event themes get them (the Themes dropdown / toggle, plus the Christmas and New Year colours).
+--// Change them with Library.ThemeFX["Kitty Halloween"] = { "Bats", "Embers" }
+--// Kinds: Fireworks, Confetti, Snow, Stars, Sparkles, Embers, Bubbles, Petals, Hearts, Fireflies, Bats, Rain, Dust
+Library.ThemeFXEnabled = Library.ThemeFXEnabled ~= false
+Library.ThemeFXAmount = Library.ThemeFXAmount or 1
+Library.ThemeFX = Library.ThemeFX or {
+    ["Kitty New Year"] = { "Fireworks", "Confetti", "Stars" },
+    ["Kitty Christmas"] = { "Snow", "Sparkles", "Stars" },
+    ["Kitty Halloween"] = { "Bats", "Embers", "Fireflies" },
+    ["Kitty Thanksgiving"] = { "Petals", "Fireflies", "Dust" },
+    ["Kitty Valentine"] = { "Hearts", "Petals", "Sparkles" },
+    ["Kitty Easter"] = { "Petals", "Bubbles", "Sparkles" },
+    ["Kitty Summer"] = { "Bubbles", "Sparkles", "Dust" },
+    ["Kitty Galaxy"] = { "Stars", "Sparkles", "Dust" },
+    ["Kitty Goth Cute"] = { "Bats", "Hearts", "Stars" },
+    ["Kitty Sakura"] = { "Petals", "Sparkles" },
+    ["Kitty Candy"] = { "Confetti", "Bubbles", "Hearts" },
+    ["Kitty Arcade"] = { "Rain", "Sparkles" },
+    ["Kitty Forest"] = { "Fireflies", "Petals", "Dust" },
+    ["Kitty Cute"] = { "Hearts", "Sparkles", "Bubbles" },
+    ["Christmas"] = { "Snow", "Sparkles" },
+    ["New Year"] = { "Fireworks", "Confetti", "Stars" },
+}
+
+local FXRandom = Random.new()
+local function FXDot(Parent, Size, Color, Transparency, Rounded)
+    local Dot = Instance.new("Frame")
+    Dot.AnchorPoint = Vector2.new(0.5, 0.5)
+    Dot.BackgroundColor3 = Color
+    Dot.BackgroundTransparency = Transparency or 0
+    Dot.BorderSizePixel = 0
+    Dot.Size = typeof(Size) == "UDim2" and Size or UDim2.fromOffset(Size, Size)
+    Dot.Parent = Parent
+    if Rounded ~= false then
+        local Corner = Instance.new("UICorner")
+        Corner.CornerRadius = UDim.new(1, 0)
+        Corner.Parent = Dot
+    end
+    return Dot
+end
+
+--// Things that drift across the window (down or up), wrapping round when they leave
+local function Drifter(Count, Build, Info)
+    local Items = {}
+    for Index = 1, Count do
+        local Object, BaseTransparency = Build(Index)
+        Items[Index] = {
+            Object, FXRandom:NextNumber(), FXRandom:NextNumber(), FXRandom:NextNumber(Info.Min, Info.Max),
+            FXRandom:NextNumber(0, 6.28), Info.Spin and FXRandom:NextNumber(-Info.Spin, Info.Spin) or 0, BaseTransparency or 0,
+        }
+    end
+    local Direction = Info.Up and -1 or 1
+    return function(Time, Delta)
+        for _, Data in Items do
+            Data[3] += Data[4] * Delta * Direction
+            if Data[3] > 1.06 then
+                Data[3] = -0.06
+                Data[2] = FXRandom:NextNumber()
+            elseif Data[3] < -0.06 then
+                Data[3] = 1.06
+                Data[2] = FXRandom:NextNumber()
+            end
+            Data[1].Position = UDim2.new(Data[2], math.sin(Time * (Info.SwaySpeed or 1) + Data[5]) * (Info.Sway or 0), Data[3], 0)
+            if Data[6] ~= 0 then
+                Data[1].Rotation = (Data[1].Rotation + Data[6] * Delta) % 360
+            end
+            if Info.Flicker then
+                Data[1].BackgroundTransparency = math.clamp(Data[7] + math.sin(Time * 7 + Data[5] * 3) * 0.25, 0, 1)
+            end
+        end
+    end
+end
+
+--// Little four-point stars that appear, shine and fade somewhere else
+local function Twinkler(Layer, Count, Color, MaxSize, Speed)
+    local Stars = {}
+    for Index = 1, Count do
+        local Star = Instance.new("Frame")
+        Star.AnchorPoint = Vector2.new(0.5, 0.5)
+        Star.BackgroundTransparency = 1
+        Star.Size = UDim2.fromOffset(0, 0)
+        Star.Parent = Layer
+        FXDot(Star, UDim2.new(1, 0, 0, 1), Color, 0, false).Position = UDim2.fromScale(0.5, 0.5)
+        FXDot(Star, UDim2.new(0, 1, 1, 0), Color, 0, false).Position = UDim2.fromScale(0.5, 0.5)
+        FXDot(Star, 3, Color, 0).Position = UDim2.fromScale(0.5, 0.5)
+        Star.Position = UDim2.fromScale(FXRandom:NextNumber(0.03, 0.97), FXRandom:NextNumber(0.03, 0.97))
+        Stars[Index] = { Star, FXRandom:NextNumber(0, 4), FXRandom:NextNumber(MaxSize * 0.5, MaxSize) }
+    end
+    return function(Time)
+        for _, Data in Stars do
+            local Phase = ((Time * (Speed or 0.6)) + Data[2]) % 3
+            local Scale = Phase < 1 and math.sin(Phase * math.pi) or 0
+            Data[1].Size = UDim2.fromOffset(Data[3] * Scale, Data[3] * Scale)
+            Data[1].Rotation = Phase * 30
+            if Phase > 2.95 then
+                Data[1].Position = UDim2.fromScale(FXRandom:NextNumber(0.03, 0.97), FXRandom:NextNumber(0.03, 0.97))
+            end
+        end
+    end
+end
+
+local FXKinds = {}
+
+FXKinds.Snow = function(Layer, Pal, Amount)
+    return Drifter(math.floor(30 * Amount), function()
+        local Transparency = FXRandom:NextNumber(0.2, 0.55)
+        return FXDot(Layer, FXRandom:NextInteger(2, 4), Pal.Light, Transparency), Transparency
+    end, { Min = 0.03, Max = 0.08, Sway = 7, SwaySpeed = 0.9 })
+end
+
+FXKinds.Petals = function(Layer, Pal, Amount)
+    local Colors = { Pal.Accent, Pal.Accent:Lerp(Color3.new(1, 1, 1), 0.45), Pal.Soft }
+    return Drifter(math.floor(16 * Amount), function(Index)
+        local Petal = FXDot(Layer, UDim2.fromOffset(FXRandom:NextInteger(4, 6), FXRandom:NextInteger(7, 10)), Colors[Index % #Colors + 1], 0.3, false)
+        local Corner = Instance.new("UICorner")
+        Corner.CornerRadius = UDim.new(0.5, 0)
+        Corner.Parent = Petal
+        return Petal, 0.3
+    end, { Min = 0.035, Max = 0.07, Sway = 14, SwaySpeed = 0.8, Spin = 160 })
+end
+
+FXKinds.Embers = function(Layer, Pal, Amount)
+    local Hot = Pal.Accent:Lerp(Color3.fromRGB(255, 220, 140), 0.35)
+    return Drifter(math.floor(22 * Amount), function()
+        local Transparency = FXRandom:NextNumber(0.15, 0.45)
+        return FXDot(Layer, FXRandom:NextInteger(2, 3), Hot, Transparency), Transparency
+    end, { Min = 0.04, Max = 0.1, Up = true, Sway = 6, SwaySpeed = 1.6, Flicker = true })
+end
+
+FXKinds.Bubbles = function(Layer, Pal, Amount)
+    return Drifter(math.floor(14 * Amount), function()
+        local Bubble = FXDot(Layer, FXRandom:NextInteger(5, 11), Pal.Light, 1)
+        local Stroke = Instance.new("UIStroke")
+        Stroke.Color = Pal.Light
+        Stroke.Transparency = 0.45
+        Stroke.Parent = Bubble
+        local Shine = FXDot(Bubble, 2, Color3.new(1, 1, 1), 0.3)
+        Shine.Position = UDim2.fromScale(0.3, 0.3)
+        return Bubble, 1
+    end, { Min = 0.03, Max = 0.07, Up = true, Sway = 8, SwaySpeed = 1.2 })
+end
+
+FXKinds.Dust = function(Layer, Pal, Amount)
+    return Drifter(math.floor(18 * Amount), function()
+        local Transparency = FXRandom:NextNumber(0.55, 0.8)
+        return FXDot(Layer, 2, Pal.Soft, Transparency), Transparency
+    end, { Min = 0.008, Max = 0.025, Up = true, Sway = 12, SwaySpeed = 0.4, Flicker = true })
+end
+
+FXKinds.Rain = function(Layer, Pal, Amount)
+    return Drifter(math.floor(20 * Amount), function()
+        local Drop = FXDot(Layer, UDim2.fromOffset(1, FXRandom:NextInteger(10, 24)), Pal.Accent, 0.2, false)
+        local Fade = Instance.new("UIGradient")
+        Fade.Rotation = 90
+        Fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) })
+        Fade.Parent = Drop
+        return Drop, 0.2
+    end, { Min = 0.35, Max = 0.7 })
+end
+
+FXKinds.Sparkles = function(Layer, Pal, Amount)
+    return Twinkler(Layer, math.floor(9 * Amount), Pal.Accent:Lerp(Color3.new(1, 1, 1), 0.4), 11, 0.7)
+end
+
+FXKinds.Stars = function(Layer, Pal, Amount)
+    local Twinkle = Twinkler(Layer, math.floor(12 * Amount), Color3.fromRGB(235, 240, 255), 8, 0.45)
+    --// and now and then a shooting star
+    local Shooting = nil
+    local NextShot = os.clock() + FXRandom:NextNumber(2, 5)
+    return function(Time, Delta)
+        Twinkle(Time)
+        local Now = os.clock()
+        if not Shooting and Now > NextShot then
+            local Streak = FXDot(Layer, UDim2.fromOffset(40, 1), Color3.new(1, 1, 1), 0, false)
+            local Fade = Instance.new("UIGradient")
+            Fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) })
+            Fade.Parent = Streak
+            Streak.Rotation = 25
+            Shooting = { Streak, FXRandom:NextNumber(0.05, 0.6), FXRandom:NextNumber(0.05, 0.35), 0 }
+        end
+        if Shooting then
+            Shooting[4] += Delta
+            local T = Shooting[4] / 0.8
+            Shooting[1].Position = UDim2.fromScale(Shooting[2] + T * 0.45, Shooting[3] + T * 0.21)
+            Shooting[1].BackgroundTransparency = T > 0.6 and (T - 0.6) / 0.4 or 0
+            if T >= 1 then
+                Shooting[1]:Destroy()
+                Shooting = nil
+                NextShot = Now + FXRandom:NextNumber(4, 9)
+            end
+        end
+    end
+end
+
+FXKinds.Fireworks = function(Layer, Pal, Amount)
+    local Palette = {
+        Pal.Accent, Color3.fromRGB(255, 205, 80), Color3.fromRGB(255, 255, 255),
+        Color3.fromRGB(255, 90, 160), Color3.fromRGB(80, 200, 255), Color3.fromRGB(200, 120, 255), Color3.fromRGB(120, 255, 170),
+    }
+    local Rockets = {} --// { Frame, X, Y, TargetY, Color }
+    local Sparks = {}  --// { Frame, X (scale), Y (scale), OX, OY, VX, VY, Life, MaxLife }
+    local NextLaunch = os.clock() + 0.4
+
+    local function Burst(X, Y, Color)
+        local Second = Palette[FXRandom:NextInteger(1, #Palette)]
+        local Count = FXRandom:NextInteger(18, 26)
+        local Ring = FXRandom:NextNumber() < 0.35 --// some bursts are a clean ring
+        for Index = 1, Count do
+            local Angle = (Index / Count) * math.pi * 2 + FXRandom:NextNumber(-0.12, 0.12)
+            local Speed = Ring and 85 or FXRandom:NextNumber(35, 95)
+            local Spark = FXDot(Layer, FXRandom:NextInteger(2, 3), Index % 3 == 0 and Second or Color, 0)
+            table.insert(Sparks, { Spark, X, Y, 0, 0, math.cos(Angle) * Speed, math.sin(Angle) * Speed, 0, FXRandom:NextNumber(0.9, 1.4) })
+        end
+        --// a quick flash in the middle
+        local Flash = FXDot(Layer, 14, Color3.new(1, 1, 1), 0.35)
+        Flash.Position = UDim2.fromScale(X, Y)
+        table.insert(Sparks, { Flash, X, Y, 0, 0, 0, 0, 0, 0.25, true })
+    end
+
+    return function(Time, Delta)
+        local Now = os.clock()
+        if Now > NextLaunch then
+            NextLaunch = Now + FXRandom:NextNumber(0.7, 1.7) / math.max(Amount, 0.2)
+            local Rocket = FXDot(Layer, UDim2.fromOffset(2, 6), Color3.fromRGB(255, 240, 200), 0, false)
+            table.insert(Rockets, { Rocket, FXRandom:NextNumber(0.12, 0.88), 1.03, FXRandom:NextNumber(0.15, 0.5), Palette[FXRandom:NextInteger(1, #Palette)] })
+        end
+
+        for Index = #Rockets, 1, -1 do
+            local Rocket = Rockets[Index]
+            Rocket[3] -= 0.75 * Delta
+            Rocket[1].Position = UDim2.new(Rocket[2], math.sin(Time * 9 + Index) * 1.5, Rocket[3], 0)
+            if Rocket[3] <= Rocket[4] then
+                Burst(Rocket[2], Rocket[3], Rocket[5])
+                Rocket[1]:Destroy()
+                table.remove(Rockets, Index)
+            end
+        end
+
+        for Index = #Sparks, 1, -1 do
+            local Spark = Sparks[Index]
+            Spark[8] += Delta
+            local Life = Spark[8] / Spark[9]
+            if Spark[10] then
+                --// the flash just grows and fades
+                Spark[1].Size = UDim2.fromOffset(14 + Life * 20, 14 + Life * 20)
+                Spark[1].BackgroundTransparency = 0.35 + Life * 0.65
+            else
+                local Drag = 1 - math.min(Delta * 2.2, 1)
+                Spark[6] *= Drag
+                Spark[7] = Spark[7] * Drag + 55 * Delta --// gravity
+                Spark[4] += Spark[6] * Delta
+                Spark[5] += Spark[7] * Delta
+                Spark[1].Position = UDim2.new(Spark[2], Spark[4], Spark[3], Spark[5])
+                Spark[1].BackgroundTransparency = math.clamp(Life, 0, 1) ^ 2
+            end
+            if Life >= 1 then
+                Spark[1]:Destroy()
+                table.remove(Sparks, Index)
+            end
+        end
+    end
+end
+FXKinds.Hearts = function(Layer, Pal, Amount)
+    --// little hearts floating up: two circles + a turned square
+    local Colors = { Pal.Accent, Pal.Accent:Lerp(Color3.new(1, 1, 1), 0.4), Color3.fromRGB(255, 120, 170) }
+    return Drifter(math.floor(12 * Amount), function(Index)
+        local Size = FXRandom:NextInteger(6, 10)
+        local Color = Colors[Index % #Colors + 1]
+        local Heart = Instance.new("Frame")
+        Heart.AnchorPoint = Vector2.new(0.5, 0.5)
+        Heart.BackgroundTransparency = 1
+        Heart.Size = UDim2.fromOffset(Size, Size)
+        Heart.Parent = Layer
+        local Half = Size * 0.58
+        local Left = FXDot(Heart, Half, Color, 0.25)
+        Left.Position = UDim2.new(0.5, -Size * 0.2, 0.5, -Size * 0.12)
+        local Right = FXDot(Heart, Half, Color, 0.25)
+        Right.Position = UDim2.new(0.5, Size * 0.2, 0.5, -Size * 0.12)
+        local Point = FXDot(Heart, UDim2.fromOffset(Half, Half), Color, 0.25, false)
+        Point.Position = UDim2.new(0.5, 0, 0.5, Size * 0.12)
+        Point.Rotation = 45
+        return Heart, 1
+    end, { Min = 0.03, Max = 0.06, Up = true, Sway = 10, SwaySpeed = 1.1 })
+end
+
+FXKinds.Confetti = function(Layer, Pal, Amount)
+    local Colors = {
+        Pal.Accent, Color3.fromRGB(255, 205, 80), Color3.fromRGB(255, 90, 160),
+        Color3.fromRGB(80, 200, 255), Color3.fromRGB(120, 255, 170), Color3.fromRGB(200, 120, 255),
+    }
+    return Drifter(math.floor(20 * Amount), function(Index)
+        return FXDot(Layer, UDim2.fromOffset(3, 6), Colors[Index % #Colors + 1], 0.2, false), 0.2
+    end, { Min = 0.04, Max = 0.08, Sway = 9, SwaySpeed = 1.5, Spin = 260 })
+end
+
+FXKinds.Fireflies = function(Layer, Pal, Amount)
+    --// soft glowing dots that wander and blink
+    local Glow = Pal.Accent:Lerp(Color3.fromRGB(240, 255, 140), 0.5)
+    local Flies = {}
+    for Index = 1, math.floor(10 * Amount) do
+        local Fly = FXDot(Layer, 3, Glow, 0)
+        local Halo = FXDot(Fly, 9, Glow, 0.8)
+        Halo.Position = UDim2.fromScale(0.5, 0.5)
+        Flies[Index] = { Fly, Halo, FXRandom:NextNumber(0.05, 0.95), FXRandom:NextNumber(0.1, 0.95), FXRandom:NextNumber(0, 6.28), FXRandom:NextNumber(0.3, 0.7) }
+    end
+    return function(Time)
+        for _, Data in Flies do
+            local Phase = Time * Data[6] + Data[5]
+            Data[1].Position = UDim2.new(Data[3], math.sin(Phase) * 22, Data[4], math.cos(Phase * 1.3) * 14)
+            local Blink = 0.5 + 0.5 * math.sin(Time * 2.2 + Data[5] * 2)
+            Data[1].BackgroundTransparency = 1 - Blink
+            Data[2].BackgroundTransparency = 1 - Blink * 0.3
+        end
+    end
+end
+
+FXKinds.Bats = function(Layer, Pal, Amount)
+    --// small dark shapes flapping across the window
+    local Color = Pal.Accent:Lerp(Color3.fromRGB(20, 10, 30), 0.75)
+    local Bats = {}
+    for Index = 1, math.max(math.floor(4 * Amount), 1) do
+        local Bat = Instance.new("Frame")
+        Bat.AnchorPoint = Vector2.new(0.5, 0.5)
+        Bat.BackgroundTransparency = 1
+        Bat.Size = UDim2.fromOffset(16, 8)
+        Bat.Parent = Layer
+        FXDot(Bat, 4, Color, 0.1).Position = UDim2.fromScale(0.5, 0.5)
+        local Left = FXDot(Bat, UDim2.fromOffset(7, 2), Color, 0.1, false)
+        local Right = FXDot(Bat, UDim2.fromOffset(7, 2), Color, 0.1, false)
+        Bats[Index] = { Bat, Left, Right, FXRandom:NextNumber(), FXRandom:NextNumber(0.1, 0.6), FXRandom:NextNumber(0.06, 0.12), FXRandom:NextNumber(0, 6) }
+    end
+    return function(Time, Delta)
+        for _, Data in Bats do
+            Data[4] += Data[6] * Delta
+            if Data[4] > 1.1 then
+                Data[4] = -0.1
+                Data[5] = FXRandom:NextNumber(0.1, 0.6)
+            end
+            Data[1].Position = UDim2.new(Data[4], 0, Data[5], math.sin(Time * 2 + Data[7]) * 10)
+            local Flap = math.sin(Time * 14 + Data[7]) * 30
+            Data[2].Position = UDim2.new(0.5, -5, 0.5, 0)
+            Data[2].Rotation = -Flap
+            Data[3].Position = UDim2.new(0.5, 5, 0.5, 0)
+            Data[3].Rotation = Flap
+        end
+    end
+end
+
+Library.ThemeFXKinds = FXKinds
+
+local ThemeFXState = nil --// { Layer, Connection, Key }
+
+local function ClearThemeFX()
+    if ThemeFXState then
+        ThemeFXState.Connection:Disconnect()
+        ThemeFXState.Layer:Destroy()
+        ThemeFXState = nil
+    end
+end
+
+function Library:RefreshThemeFX(Force)
+    local MainFrame = Library.MainFrame
+    local Name = Library.CurrentTheme or "Normal"
+    local Kinds = Library.ThemeFXEnabled and Library.ThemeFX[Name] or nil
+    local Key = Kinds and (Name .. "|" .. tostring(Library.ThemeFXAmount)) or nil
+    if not Force and ThemeFXState and ThemeFXState.Key == Key then
+        return
+    end
+    ClearThemeFX()
+    if not MainFrame or not Kinds then
+        return
+    end
+
+    local Layer = Instance.new("Frame")
+    Layer.Name = "ThemeFX"
+    Layer.BackgroundTransparency = 1
+    Layer.BorderSizePixel = 0
+    Layer.ClipsDescendants = true
+    Layer.Size = UDim2.fromScale(1, 1)
+    Layer.ZIndex = 999 --// just over the moving background; it never takes clicks
+    pcall(function()
+        Layer.Interactable = false
+    end)
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0, Library.CornerRadius or 4)
+    Corner.Parent = Layer
+    Layer.Parent = MainFrame
+
+    local Scheme = Library.Scheme
+    local Pal = {
+        Accent = Scheme.AccentColor,
+        Light = Scheme.FontColor:Lerp(Color3.new(1, 1, 1), 0.5),
+        Soft = Scheme.AccentColor:Lerp(Scheme.FontColor, 0.5),
+    }
+    local Steps = {}
+    for _, Kind in Kinds do
+        if FXKinds[Kind] then
+            table.insert(Steps, FXKinds[Kind](Layer, Pal, Library.ThemeFXAmount))
+        end
+    end
+
+    local Started = os.clock()
+    local Connection = RunService.RenderStepped:Connect(function(Delta)
+        local Show = MainFrame.Visible and not Library.WindowFading
+        Layer.Visible = Show
+        if not Show then
+            return
+        end
+        Delta = math.min(Delta, 0.1)
+        local Time = os.clock() - Started
+        for _, Step in Steps do
+            Step(Time, Delta)
+        end
+    end)
+    Library:GiveSignal(Connection)
+    ThemeFXState = { Layer = Layer, Connection = Connection, Key = Key }
+end
+
+function Library:SetThemeFX(Enabled, Amount)
+    if Enabled ~= nil then
+        Library.ThemeFXEnabled = Enabled == true
+    end
+    if Amount then
+        Library.ThemeFXAmount = math.clamp(Amount, 0.25, 2.5)
+    end
+    Library:RefreshThemeFX()
+end
+
+--// a new theme gets its own effects (and the glow picks up its colour on the next frame)
+do
+    local SetTheme = Library.SetTheme
+    function Library:SetTheme(...)
+        local Result = SetTheme(self, ...)
+        if Result then
+            Library:RefreshThemeFX(true)
+        end
+        return Result
+    end
+end
+
+Library:OnUnload(ClearThemeFX)
 
 --// ---------- background blur (can be switched on any time now) ---------- \\--
 Library.BackgroundBlurSize = Library.BackgroundBlurSize or 18
@@ -16173,16 +16678,20 @@ function GroupboxFuncs:AddUISettings(Info)
 
     --// ================= Extras ================= \\--
     local ExtraBox = Section("ExtraSection", "Extras", false)
-    ExtraBox:AddToggle(Prefix .. "AnimatedBackground", {
-        Text = "Moving background",
-        Default = Library.AnimatedBackgroundUserEnabled ~= false,
+    local FXToggle = ExtraBox:AddToggle(Prefix .. "ThemeFX", {
+        Text = "Event theme effects",
+        Tooltip = "Fireworks, snow, bats, hearts... each event theme has its own",
+        Default = Library.ThemeFXEnabled,
         Callback = function(Value)
-            Library.AnimatedBackgroundUserEnabled = Value
-            if Library.CurrentTheme then
-                Library:SetTheme(Library.CurrentTheme)
-            else
-                Library:SetAnimatedBackground(Value)
-            end
+            Library:SetThemeFX(Value)
+        end,
+    })
+    Needs(ExtraBox:AddDependencyBox(), { FXToggle, true }):AddSlider(Prefix .. "ThemeFXAmount", {
+        Text = "Effect amount",
+        Default = math.floor(Library.ThemeFXAmount * 100),
+        Min = 25, Max = 250, Rounding = 0, Suffix = "%",
+        Callback = function(Value)
+            Library:SetThemeFX(nil, Value / 100)
         end,
     })
     local SpinToggle = ExtraBox:AddToggle(Prefix .. "TabSpin", {
@@ -16664,7 +17173,7 @@ function Library:CreateWindow(WindowInfo)
             end,
             Parent = MainFrame,
         })
-        Library.WindowGlow = Glow
+        Library.WindowGlowImage = Glow
         Library:MakeLine(MainFrame, {
             Position = UDim2.fromOffset(0, 48),
             Size = UDim2.new(1, 0, 0, 1),
@@ -22218,7 +22727,7 @@ function Library:CreateWindow(WindowInfo)
             --// decorations redraw every frame, so they just hide until the fade is done
             local Decor = {}
             for _, Child in MainFrame:GetChildren() do
-                if Child.Name == "KittyDecor" or Child.Name == "SeasonalFrame" then
+                if Child.Name == "KittyDecor" or Child.Name == "SeasonalFrame" or Child.Name == "ThemeFX" or Child.Name == "WindowGlowFX" then
                     table.insert(Decor, Child)
                     Child.Visible = false
                 end
@@ -22277,7 +22786,7 @@ function Library:CreateWindow(WindowInfo)
                 end
                 for _, Root in Decor do
                     if Root.Parent then
-                        Root.Visible = true
+                        Root.Visible = Root.Name ~= "WindowGlowFX" or Library.GlowSettings == nil or Library.GlowSettings.Enabled
                     end
                 end
                 Fading = false
@@ -23692,6 +24201,10 @@ do
     local CreateWindow = Library.CreateWindow
     function Library:CreateWindow(...)
         local Window = CreateWindow(self, ...)
+        task.defer(function()
+            pcall(Library.ApplyGlowSettings)
+            pcall(Library.RefreshThemeFX, Library, true)
+        end)
         task.spawn(function()
             repeat
                 task.wait(0.25)
