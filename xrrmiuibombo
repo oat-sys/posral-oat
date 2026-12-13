@@ -2274,8 +2274,9 @@ local SWITCH_ON_GRADIENT_FROM = Color3.fromRGB(205, 205, 205)
 local SWITCH_ON_GRADIENT_TO = Color3.new(1, 1, 1)
 local SWITCH_BALL_TWEEN = TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 
---// A diamond outline made of four thin lines. It scales with the frame it sits in.
-local function BuildDiamondOutline(Parent, Thickness, ZIndex)
+--// A slim diamond outline made of four thin lines. It scales with the frame it sits in.
+--// Width is how wide it is compared with its height (1 = a square turned on its corner).
+local function BuildDiamondOutline(Parent, Thickness, ZIndex, Width)
     local Holder = Instance.new("Frame")
     Holder.AnchorPoint = Vector2.new(0.5, 0.5)
     Holder.BackgroundTransparency = 1
@@ -2285,11 +2286,12 @@ local function BuildDiamondOutline(Parent, Thickness, ZIndex)
     Holder.ZIndex = ZIndex
     Holder.Parent = Parent
 
+    local Half = (Width or 0.62) / 2
     local Points = {
         Vector2.new(0.5, 0),
-        Vector2.new(1, 0.5),
+        Vector2.new(0.5 + Half, 0.5),
         Vector2.new(0.5, 1),
-        Vector2.new(0, 0.5),
+        Vector2.new(0.5 - Half, 0.5),
     }
 
     local Edges = {}
@@ -5832,7 +5834,7 @@ do
             BackgroundTransparency = Toggle.Value and 0.65 or 1,
             Position = UDim2.fromScale(0.5, 0.5),
             Rotation = 45,
-            Size = UDim2.fromOffset(10, 10),
+            Size = UDim2.fromOffset(7, 7),
             Parent = Checkbox,
         })
         New("UICorner", {
@@ -6863,7 +6865,7 @@ do
                 Parent = BallShadow,
             })
 
-            --// the knob: a small pin on the bar, with an arrow coming in diagonally and pointing right at it
+            --// the knob: a slim accent gem with a soft glow behind it
             Ball = New("Frame", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
                 BackgroundTransparency = 1,
@@ -6872,66 +6874,67 @@ do
                 ZIndex = Bar.ZIndex + 4,
                 Parent = Bar,
             })
-            local function ArrowColor()
-                return Library.Scheme.AccentColor:Lerp(Color3.new(1, 1, 1), 0.35)
-            end
 
-            local Pin = New("Frame", {
+            local GemGlow = New("Frame", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
-                BackgroundColor3 = "FontColor",
+                BackgroundColor3 = "AccentColor",
+                BackgroundTransparency = 0.75,
                 Position = UDim2.fromScale(0.5, 0.5),
+                Size = UDim2.fromScale(1.1, 1.1),
+                ZIndex = Bar.ZIndex + 3,
+                Parent = Ball,
+            })
+            New("UICorner", {
+                CornerRadius = UDim.new(1, 0),
+                Parent = GemGlow,
+            })
+
+            --// a dark plate behind the outline so the gem reads on top of the fill
+            local GemPlate = New("Frame", {
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                BackgroundColor3 = "MainColor",
+                Position = UDim2.fromScale(0.5, 0.5),
+                Rotation = 45,
                 Size = UDim2.fromScale(0.42, 0.42),
                 ZIndex = Bar.ZIndex + 4,
                 Parent = Ball,
             })
             New("UICorner", {
-                CornerRadius = UDim.new(1, 0),
-                Parent = Pin,
+                CornerRadius = UDim.new(0, 2),
+                Parent = GemPlate,
             })
-            New("UIStroke", {
-                Color = "AccentColor",
-                Thickness = 2,
-                Parent = Pin,
-            })
-            table.insert(ArrowParts, Pin)
 
-            --// drawn pointing up, then turned 225 degrees so it points down-left,
-            --// and moved up-right so its tip lands just against the pin
-            local Pointer = New("Frame", {
+            local _, GemEdges = BuildDiamondOutline(Ball, 2, Bar.ZIndex + 5, 0.6)
+            for _, Edge in GemEdges do
+                Edge.BackgroundColor3 = Library.Scheme.AccentColor
+                Library.Registry[Edge] = { BackgroundColor3 = "AccentColor" }
+                table.insert(ArrowParts, Edge)
+            end
+
+            --// a little shine in the middle
+            local GemCore = New("Frame", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
-                BackgroundTransparency = 1,
-                Position = UDim2.fromScale(0.945, 0.055),
-                Rotation = 225,
-                Size = UDim2.fromScale(0.85, 0.85),
+                BackgroundColor3 = "FontColor",
+                Position = UDim2.fromScale(0.5, 0.5),
+                Rotation = 45,
+                Size = UDim2.fromScale(0.2, 0.2),
                 ZIndex = Bar.ZIndex + 5,
                 Parent = Ball,
             })
-            --// { X, Y, Width, Height, Rotation } in parts of the pointer's size
-            for _, Shape in {
-                { 0.5, 0.6, 0.2, 0.8, 0 },        --// shaft
-                { 0.31, 0.2, 0.2, 0.58, 45 },     --// left side of the head
-                { 0.69, 0.2, 0.2, 0.58, -45 },    --// right side of the head
-            } do
-                local Piece = New("Frame", {
-                    AnchorPoint = Vector2.new(0.5, 0.5),
-                    BackgroundColor3 = ArrowColor,
-                    Position = UDim2.fromScale(Shape[1], Shape[2]),
-                    Rotation = Shape[5],
-                    Size = UDim2.fromScale(Shape[3], Shape[4]),
-                    ZIndex = Bar.ZIndex + 5,
-                    Parent = Pointer,
-                })
-                New("UICorner", {
-                    CornerRadius = UDim.new(1, 0),
-                    Parent = Piece,
-                })
-                New("UIStroke", {
-                    Color = "DarkColor",
-                    Transparency = 0.55,
-                    Parent = Piece,
-                })
-                table.insert(ArrowParts, Piece)
-            end
+            New("UICorner", {
+                CornerRadius = UDim.new(0, 1),
+                Parent = GemCore,
+            })
+            table.insert(ArrowParts, GemPlate)
+            table.insert(ArrowParts, GemCore)
+
+            --// glow breathes up a little while hovered / dragged
+            Bar.MouseEnter:Connect(function()
+                TweenService:Create(GemGlow, Library.TweenInfo, { BackgroundTransparency = 0.6, Size = UDim2.fromScale(1.35, 1.35) }):Play()
+            end)
+            Bar.MouseLeave:Connect(function()
+                TweenService:Create(GemGlow, Library.TweenInfo, { BackgroundTransparency = 0.75, Size = UDim2.fromScale(1.1, 1.1) }):Play()
+            end)
         end
 
         --// faint quarter marks along the track
