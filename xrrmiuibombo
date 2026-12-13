@@ -2274,6 +2274,45 @@ local SWITCH_ON_GRADIENT_FROM = Color3.fromRGB(205, 205, 205)
 local SWITCH_ON_GRADIENT_TO = Color3.new(1, 1, 1)
 local SWITCH_BALL_TWEEN = TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 
+--// A five-point star outline made of ten thin lines. It scales with the frame it sits in.
+local function BuildStarOutline(Parent, Thickness, ZIndex, InnerRatio)
+    local Holder = Instance.new("Frame")
+    Holder.AnchorPoint = Vector2.new(0.5, 0.5)
+    Holder.BackgroundTransparency = 1
+    Holder.BorderSizePixel = 0
+    Holder.Position = UDim2.fromScale(0.5, 0.5)
+    Holder.Size = UDim2.fromScale(1, 1)
+    Holder.ZIndex = ZIndex
+    Holder.Parent = Parent
+
+    local Inner = InnerRatio or 0.47
+    local Points = {}
+    for Index = 0, 9 do
+        local Angle = math.rad(-90 + Index * 36)
+        local Radius = (Index % 2 == 0) and 0.5 or 0.5 * Inner
+        Points[Index + 1] = Vector2.new(0.5 + math.cos(Angle) * Radius, 0.55 + math.sin(Angle) * Radius)
+    end
+
+    local Edges = {}
+    for Index = 1, 10 do
+        local A, B = Points[Index], Points[Index % 10 + 1]
+        local Mid, Delta = (A + B) / 2, B - A
+        local Edge = Instance.new("Frame")
+        Edge.AnchorPoint = Vector2.new(0.5, 0.5)
+        Edge.BorderSizePixel = 0
+        Edge.Position = UDim2.fromScale(Mid.X, Mid.Y)
+        Edge.Rotation = math.deg(math.atan2(Delta.Y, Delta.X))
+        Edge.Size = UDim2.new(Delta.Magnitude, Thickness, 0, Thickness)
+        Edge.ZIndex = ZIndex
+        local Corner = Instance.new("UICorner")
+        Corner.CornerRadius = UDim.new(1, 0)
+        Corner.Parent = Edge
+        Edge.Parent = Holder
+        Edges[Index] = Edge
+    end
+    return Holder, Edges
+end
+
 --// Slider ball: grows when hovered or dragged, on a smooth in-out curve. It is
 --// wider than the bar in both states, so it sits proud of the track.
 local SLIDER_BAR_HEIGHT = 8
@@ -5762,7 +5801,7 @@ do
             Parent = Label,
         })
 
-        --// Rounded square with a soft accent tint (not a solid block) and a little sword (or tick) that fades in
+        --// Star-shaped checkbox: a star outline, a soft accent glow in the middle and a little sword (or tick) that fades in
         --// Library.SwordTicks = false -> classic tick, Library.SmoothToggles = false -> quick snap instead of a fade
         local function GlyphColor()
             return Library.Scheme.AccentColor:Lerp(Color3.new(1, 1, 1), 0.55)
@@ -5776,30 +5815,28 @@ do
 
         local Checkbox = New("Frame", {
             AnchorPoint = Vector2.new(0, 0.5),
-            BackgroundColor3 = "MainColor",
+            BackgroundTransparency = 1,
             Position = UDim2.fromScale(0, 0.5),
             Size = UDim2.fromOffset(18, 18),
             Parent = Button,
         })
-        New("UICorner", {
-            CornerRadius = UDim.new(0, 5),
-            Parent = Checkbox,
-        })
-        local CheckboxStroke = New("UIStroke", {
-            Color = "OutlineColor",
-            Thickness = 1.2,
-            Parent = Checkbox,
-        })
 
-        --// a light accent wash, never a full solid fill
+        --// the star outline (this is the checkbox's border now)
+        local StarHolder, StarEdges = BuildStarOutline(Checkbox, 1.6, Checkbox.ZIndex + 1)
+        StarHolder.Size = UDim2.fromOffset(24, 24)
+        local StarScale = New("UIScale", { Scale = 1, Parent = StarHolder })
+
+        --// a soft accent glow in the middle of the star, never a full solid fill
         local CheckFill = New("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
             BackgroundColor3 = "AccentColor",
-            BackgroundTransparency = Toggle.Value and 0.72 or 1,
-            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = Toggle.Value and 0.65 or 1,
+            Position = UDim2.new(0.5, 0, 0.5, 1),
+            Size = UDim2.fromOffset(11, 11),
             Parent = Checkbox,
         })
         New("UICorner", {
-            CornerRadius = UDim.new(0, 5),
+            CornerRadius = UDim.new(1, 0),
             Parent = CheckFill,
         })
 
@@ -5807,13 +5844,13 @@ do
             local Holder = New("Frame", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
                 BackgroundTransparency = 1,
-                Position = UDim2.fromScale(0.5, 0.5),
+                Position = UDim2.new(0.5, 0, 0.5, 1),
                 Rotation = Rotation or 0,
                 Size = UDim2.fromOffset(18, 18),
                 ZIndex = Checkbox.ZIndex + ZOffset,
                 Parent = Checkbox,
             })
-            local Scale = New("UIScale", { Scale = 1, Parent = Holder })
+            local Scale = New("UIScale", { Scale = 0.55, Parent = Holder })
             return Holder, Scale
         end
         local function Part(Parent, Color, X, Y, W, H, Rotation, Round)
@@ -5833,7 +5870,7 @@ do
         end
 
         --// the sword: drawn pointing up, then the whole thing is turned 45 degrees
-        local SwordHolder, SwordScale = Glyph(2, 45)
+        local SwordHolder, SwordScale = Glyph(3, 45)
         local SwordParts = {
             Part(SwordHolder, GlyphColor, 9, 3.4, 2.6, 2.6, 45),                    --// tip
             Part(SwordHolder, GlyphColor, 9, 7.8, 2.6, 8.4),                        --// blade
@@ -5843,40 +5880,34 @@ do
         }
 
         --// the classic tick, for Library.SwordTicks = false
-        local TickHolder, TickScale = Glyph(2)
+        local TickHolder, TickScale = Glyph(3)
         local TickParts = {
             Part(TickHolder, GlyphColor, 5.8, 10.8, 5.5, 2, 45, UDim.new(1, 0)),
             Part(TickHolder, GlyphColor, 10.8, 9, 10, 2, -47, UDim.new(1, 0)),
         }
 
-        --// a soft ring that drifts out when it gets turned on
+        --// a second star that drifts outwards and fades when it gets turned on
         local Ring = New("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             BackgroundTransparency = 1,
             Position = UDim2.fromScale(0.5, 0.5),
-            Size = UDim2.fromScale(1, 1),
+            Size = UDim2.fromOffset(24, 24),
             ZIndex = Checkbox.ZIndex + 1,
             Parent = Checkbox,
         })
-        New("UICorner", {
-            CornerRadius = UDim.new(0, 6),
-            Parent = Ring,
-        })
-        local RingStroke = New("UIStroke", {
-            Color = "AccentColor",
-            Thickness = 1.5,
-            Transparency = 1,
-            Parent = Ring,
-        })
+        local _, RingEdges = BuildStarOutline(Ring, 1.2, Checkbox.ZIndex + 1)
+        for _, Edge in RingEdges do
+            Edge.BackgroundTransparency = 1
+        end
 
         local LastValue = Toggle.Value
         Button.MouseEnter:Connect(function()
             if not Toggle.Disabled then
-                TweenService:Create(CheckboxStroke, Library.TweenInfo, { Thickness = 1.8 }):Play()
+                TweenService:Create(StarScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.12 }):Play()
             end
         end)
         Button.MouseLeave:Connect(function()
-            TweenService:Create(CheckboxStroke, Library.TweenInfo, { Thickness = 1.2 }):Play()
+            TweenService:Create(StarScale, Library.TweenInfo, { Scale = 1 }):Play()
         end)
 
         function Toggle:UpdateColors()
@@ -5892,9 +5923,16 @@ do
             local UseSword = Library.SwordTicks ~= false
             local Smooth = Library.SmoothToggles ~= false
             local Fade = TweenInfo.new(Smooth and 0.38 or 0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+            local Accent = Library.Scheme.AccentColor
 
-            CheckboxStroke.Color = On and Library.Scheme.AccentColor or Library.Scheme.OutlineColor
-            Library.Registry[CheckboxStroke].Color = On and "AccentColor" or "OutlineColor"
+            local StarColor = On and Accent or Library.Scheme.OutlineColor:Lerp(Library.Scheme.FontColor, 0.25)
+            local StarFade = Toggle.Disabled and 0.6 or 0
+            for _, Edge in StarEdges do
+                TweenService:Create(Edge, Fade, { BackgroundColor3 = StarColor, BackgroundTransparency = StarFade }):Play()
+            end
+            for _, Edge in RingEdges do
+                Edge.BackgroundColor3 = Accent
+            end
 
             local GlyphOn = Toggle.Disabled and 0.6 or 0
             local function ShowParts(Parts, Visible)
@@ -5904,29 +5942,28 @@ do
             end
             ShowParts(SwordParts, On and UseSword)
             ShowParts(TickParts, On and not UseSword)
-            SwordScale.Scale = (On and UseSword) and SwordScale.Scale or 0.8
-            TickScale.Scale = (On and not UseSword) and TickScale.Scale or 0.8
-            TweenService:Create(SwordScale, Fade, { Scale = (On and UseSword) and 1 or 0.8 }):Play()
-            TweenService:Create(TickScale, Fade, { Scale = (On and not UseSword) and 1 or 0.8 }):Play()
+            TweenService:Create(SwordScale, Fade, { Scale = (On and UseSword) and 0.72 or 0.55 }):Play()
+            TweenService:Create(TickScale, Fade, { Scale = (On and not UseSword) and 0.72 or 0.55 }):Play()
 
             if Toggle.Disabled then
                 Label.TextTransparency = 0.8
-                CheckboxStroke.Transparency = 0.6
                 CheckFill.BackgroundTransparency = On and 0.88 or 1
                 LastValue = On
                 return
             end
 
-            CheckboxStroke.Transparency = 0
             TweenService:Create(Label, Fade, { TextTransparency = On and 0 or 0.35 }):Play()
-            TweenService:Create(CheckFill, Fade, { BackgroundTransparency = On and 0.72 or 1 }):Play()
+            TweenService:Create(CheckFill, Fade, { BackgroundTransparency = On and 0.65 or 1 }):Play()
 
             if On and LastValue == false then
-                Ring.Size = UDim2.fromScale(1, 1)
-                RingStroke.Transparency = 0.45
+                Ring.Size = UDim2.fromOffset(24, 24)
+                Ring.Rotation = 0
                 local Drift = TweenInfo.new(Smooth and 0.6 or 0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-                TweenService:Create(Ring, Drift, { Size = UDim2.new(1, 10, 1, 10) }):Play()
-                TweenService:Create(RingStroke, Drift, { Transparency = 1 }):Play()
+                TweenService:Create(Ring, Drift, { Size = UDim2.fromOffset(38, 38), Rotation = 36 }):Play()
+                for _, Edge in RingEdges do
+                    Edge.BackgroundTransparency = 0.35
+                    TweenService:Create(Edge, Drift, { BackgroundTransparency = 1 }):Play()
+                end
             end
             LastValue = On
         end
@@ -6132,10 +6169,10 @@ do
             Parent = Label,
         })
 
-        --// Pill switch: the track fills with the accent and glows, the knob squishes as it slides
-        local KNOB = SWITCH_TRACK_HEIGHT - 6
-        local KnobOff = UDim2.new(0, 3 + KNOB / 2, 0.5, 0)
-        local KnobOn = UDim2.new(1, -(3 + KNOB / 2), 0.5, 0)
+        --// Pill switch: the track fills with the accent and glows, the knob is a star that spins as it slides
+        local KNOB = SWITCH_TRACK_HEIGHT - 2
+        local KnobOff = UDim2.new(0, 1 + KNOB / 2, 0.5, 0)
+        local KnobOn = UDim2.new(1, -(1 + KNOB / 2), 0.5, 0)
 
         local function KnobOnColor()
             local Accent = Library.Scheme.AccentColor
@@ -6174,42 +6211,38 @@ do
             Parent = SwitchFill,
         })
 
-        local KnobShadow = New("Frame", {
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            BackgroundColor3 = "DarkColor",
-            BackgroundTransparency = 0.6,
-            Position = (Toggle.Value and KnobOn or KnobOff) + UDim2.fromOffset(0, 1),
-            Size = UDim2.fromOffset(KNOB, KNOB),
-            ZIndex = Switch.ZIndex + 1,
-            Parent = Switch,
-        })
-        New("UICorner", {
-            CornerRadius = UDim.new(1, 0),
-            Parent = KnobShadow,
-        })
-
+        --// the star knob
         local Knob = New("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
-            BackgroundColor3 = function()
-                return Toggle.Value and KnobOnColor() or Library.Scheme.FontColor
-            end,
+            BackgroundTransparency = 1,
             Position = Toggle.Value and KnobOn or KnobOff,
+            Rotation = Toggle.Value and 144 or 0,
             Size = UDim2.fromOffset(KNOB, KNOB),
             ZIndex = Switch.ZIndex + 2,
             Parent = Switch,
         })
-        New("UICorner", {
-            CornerRadius = UDim.new(1, 0),
+        local _, KnobEdges = BuildStarOutline(Knob, 1.8, Switch.ZIndex + 2)
+        local KnobCore = New("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = "FontColor",
+            Position = UDim2.fromScale(0.5, 0.55),
+            Size = UDim2.fromScale(0.34, 0.34),
+            ZIndex = Switch.ZIndex + 2,
             Parent = Knob,
         })
+        New("UICorner", {
+            CornerRadius = UDim.new(1, 0),
+            Parent = KnobCore,
+        })
+        local KnobScale = New("UIScale", { Scale = 1, Parent = Knob })
 
         Button.MouseEnter:Connect(function()
             if not Toggle.Disabled then
-                TweenService:Create(Knob, Library.TweenInfo, { Size = UDim2.fromOffset(KNOB + 2, KNOB + 2) }):Play()
+                TweenService:Create(KnobScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.15 }):Play()
             end
         end)
         Button.MouseLeave:Connect(function()
-            TweenService:Create(Knob, Library.TweenInfo, { Size = UDim2.fromOffset(KNOB, KNOB) }):Play()
+            TweenService:Create(KnobScale, Library.TweenInfo, { Scale = 1 }):Play()
         end)
 
         local LastValue = Toggle.Value
@@ -6225,57 +6258,38 @@ do
 
             local On = Toggle.Value == true
             local Target = On and KnobOn or KnobOff
+            local Fade = TweenInfo.new(Library.SmoothToggles ~= false and 0.38 or 0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+            local KnobColor = On and KnobOnColor() or Library.Scheme.FontColor
 
             SwitchStroke.Color = On and Library.Scheme.AccentColor or Library.Scheme.OutlineColor
             Library.Registry[SwitchStroke].Color = On and "AccentColor" or "OutlineColor"
+            Library.Registry[KnobCore].BackgroundColor3 = function()
+                return Toggle.Value and KnobOnColor() or Library.Scheme.FontColor
+            end
+
+            local KnobFade = Toggle.Disabled and 0.6 or (On and 0 or 0.3)
+            for _, Edge in KnobEdges do
+                TweenService:Create(Edge, Fade, { BackgroundColor3 = KnobColor, BackgroundTransparency = KnobFade }):Play()
+            end
+            TweenService:Create(KnobCore, Fade, { BackgroundColor3 = KnobColor, BackgroundTransparency = KnobFade }):Play()
 
             if Toggle.Disabled then
-                Knob.BackgroundColor3 = On and KnobOnColor() or Library.Scheme.FontColor
                 Label.TextTransparency = 0.8
                 SwitchStroke.Transparency = 0.6
                 SwitchFill.BackgroundTransparency = On and 0.6 or 1
-                Knob.BackgroundTransparency = 0.5
-                KnobShadow.BackgroundTransparency = 1
                 Knob.Position = Target
-                KnobShadow.Position = Target + UDim2.fromOffset(0, 1)
+                Knob.Rotation = On and 144 or 0
                 LastValue = On
                 return
             end
 
             SwitchStroke.Transparency = On and 0.35 or 0
-            KnobShadow.BackgroundTransparency = 0.6
+            TweenService:Create(Label, Fade, { TextTransparency = On and 0 or 0.35 }):Play()
+            TweenService:Create(SwitchFill, Fade, { BackgroundTransparency = On and 0 or 1 }):Play()
 
-            local LabelFade = TweenInfo.new(Library.SmoothToggles ~= false and 0.38 or 0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-            TweenService:Create(Label, LabelFade, {
-                TextTransparency = On and 0 or 0.35,
-            }):Play()
-            TweenService:Create(Knob, LabelFade, {
-                BackgroundTransparency = On and 0 or 0.3,
-            }):Play()
-            local Fade = TweenInfo.new(Library.SmoothToggles ~= false and 0.38 or 0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-            TweenService:Create(SwitchFill, Fade, {
-                BackgroundTransparency = On and 0 or 1,
-            }):Play()
-            TweenService:Create(Knob, Fade, {
-                BackgroundColor3 = On and KnobOnColor() or Library.Scheme.FontColor,
-            }):Play()
-
-            local Move = TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-            TweenService:Create(Knob, Move, { Position = Target }):Play()
-            TweenService:Create(KnobShadow, Move, { Position = Target + UDim2.fromOffset(0, 1) }):Play()
-
-            --// squish while it travels, then settle back round
-            if On ~= LastValue then
-                local Stretch = TweenService:Create(Knob, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                    Size = UDim2.fromOffset(KNOB + 7, KNOB - 2),
-                })
-                Stretch.Completed:Connect(function()
-                    TweenService:Create(Knob, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-                        Size = UDim2.fromOffset(KNOB, KNOB),
-                    }):Play()
-                end)
-                Stretch:Play()
-            end
+            --// slide across and spin two points' worth while it goes
+            local Move = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+            TweenService:Create(Knob, Move, { Position = Target, Rotation = On and 144 or 0 }):Play()
             LastValue = On
         end
 
@@ -6811,6 +6825,7 @@ do
         --// Ball riding the fill edge. Not shown in compact, which has no room.
         local Ball
         local BallShadow
+        local ArrowParts = {}
         local BallActive = false
         if not Info.Compact then
             --// Roblox strokes sit outside the border, so the inner outline is a
@@ -6836,7 +6851,7 @@ do
             BallShadow = New("Frame", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
                 BackgroundColor3 = "DarkColor",
-                BackgroundTransparency = 0.55,
+                BackgroundTransparency = 1,
                 Position = UDim2.new(0, 0, 0.5, 1),
                 Size = UDim2.fromOffset(SLIDER_BALL_SIZE, SLIDER_BALL_SIZE),
                 ZIndex = Bar.ZIndex + 3,
@@ -6847,23 +6862,44 @@ do
                 Parent = BallShadow,
             })
 
+            --// the knob is an arrow pointing straight up at the value
             Ball = New("Frame", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
-                BackgroundColor3 = "FontColor",
+                BackgroundTransparency = 1,
                 Position = UDim2.fromScale(0, 0.5),
                 Size = UDim2.fromOffset(SLIDER_BALL_SIZE, SLIDER_BALL_SIZE),
                 ZIndex = Bar.ZIndex + 4,
                 Parent = Bar,
             })
-            New("UICorner", {
-                CornerRadius = UDim.new(1, 0),
-                Parent = Ball,
-            })
-            New("UIStroke", {
-                Color = "AccentColor",
-                Thickness = 2.5,
-                Parent = Ball,
-            })
+            local function ArrowColor()
+                return Library.Scheme.AccentColor:Lerp(Color3.new(1, 1, 1), 0.35)
+            end
+            --// { X, Y, Width, Height, Rotation } in parts of the knob's size
+            for _, Shape in {
+                { 0.5, 0.6, 0.22, 0.8, 0 },       --// shaft
+                { 0.31, 0.2, 0.22, 0.58, 45 },    --// left side of the head
+                { 0.69, 0.2, 0.22, 0.58, -45 },   --// right side of the head
+            } do
+                local Piece = New("Frame", {
+                    AnchorPoint = Vector2.new(0.5, 0.5),
+                    BackgroundColor3 = ArrowColor,
+                    Position = UDim2.fromScale(Shape[1], Shape[2]),
+                    Rotation = Shape[5],
+                    Size = UDim2.fromScale(Shape[3], Shape[4]),
+                    ZIndex = Bar.ZIndex + 4,
+                    Parent = Ball,
+                })
+                New("UICorner", {
+                    CornerRadius = UDim.new(1, 0),
+                    Parent = Piece,
+                })
+                New("UIStroke", {
+                    Color = "DarkColor",
+                    Transparency = 0.55,
+                    Parent = Piece,
+                })
+                table.insert(ArrowParts, Piece)
+            end
         end
 
         --// Pill shaped bar and fill, squaring off with everything else at radius 0
@@ -6923,8 +6959,10 @@ do
             DisplayLabel.TextTransparency = Slider.Disabled and 0.8 or 0
 
             if Ball then
-                Ball.BackgroundTransparency = Slider.Disabled and 0.5 or 0
-                BallShadow.BackgroundTransparency = Slider.Disabled and 1 or 0.55
+                for _, Piece in ArrowParts do
+                    Piece.BackgroundTransparency = Slider.Disabled and 0.5 or 0
+                end
+                BallShadow.BackgroundTransparency = 1
                 Bar.BackgroundTransparency = Slider.Disabled and 0.6 or 0
             end
             
