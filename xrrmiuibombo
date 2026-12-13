@@ -2274,8 +2274,8 @@ local SWITCH_ON_GRADIENT_FROM = Color3.fromRGB(205, 205, 205)
 local SWITCH_ON_GRADIENT_TO = Color3.new(1, 1, 1)
 local SWITCH_BALL_TWEEN = TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 
---// A five-point star outline made of ten thin lines. It scales with the frame it sits in.
-local function BuildStarOutline(Parent, Thickness, ZIndex, InnerRatio)
+--// A diamond outline made of four thin lines. It scales with the frame it sits in.
+local function BuildDiamondOutline(Parent, Thickness, ZIndex)
     local Holder = Instance.new("Frame")
     Holder.AnchorPoint = Vector2.new(0.5, 0.5)
     Holder.BackgroundTransparency = 1
@@ -2285,17 +2285,16 @@ local function BuildStarOutline(Parent, Thickness, ZIndex, InnerRatio)
     Holder.ZIndex = ZIndex
     Holder.Parent = Parent
 
-    local Inner = InnerRatio or 0.47
-    local Points = {}
-    for Index = 0, 9 do
-        local Angle = math.rad(-90 + Index * 36)
-        local Radius = (Index % 2 == 0) and 0.5 or 0.5 * Inner
-        Points[Index + 1] = Vector2.new(0.5 + math.cos(Angle) * Radius, 0.55 + math.sin(Angle) * Radius)
-    end
+    local Points = {
+        Vector2.new(0.5, 0),
+        Vector2.new(1, 0.5),
+        Vector2.new(0.5, 1),
+        Vector2.new(0, 0.5),
+    }
 
     local Edges = {}
-    for Index = 1, 10 do
-        local A, B = Points[Index], Points[Index % 10 + 1]
+    for Index = 1, 4 do
+        local A, B = Points[Index], Points[Index % 4 + 1]
         local Mid, Delta = (A + B) / 2, B - A
         local Edge = Instance.new("Frame")
         Edge.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -2316,8 +2315,8 @@ end
 --// Slider ball: grows when hovered or dragged, on a smooth in-out curve. It is
 --// wider than the bar in both states, so it sits proud of the track.
 local SLIDER_BAR_HEIGHT = 8
-local SLIDER_BALL_SIZE = 16
-local SLIDER_BALL_SIZE_ACTIVE = 20
+local SLIDER_BALL_SIZE = 18
+local SLIDER_BALL_SIZE_ACTIVE = 22
 local SLIDER_BALL_TWEEN = TweenInfo.new(0.16, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 --// Room above and below the bar for the ball to overflow into
 local SLIDER_BALL_MARGIN = math.ceil((SLIDER_BALL_SIZE_ACTIVE - SLIDER_BAR_HEIGHT) / 2)
@@ -5801,7 +5800,7 @@ do
             Parent = Label,
         })
 
-        --// Star-shaped checkbox: a star outline, a soft accent glow in the middle and a little sword (or tick) that fades in
+        --// Diamond checkbox: a diamond outline, a soft accent glow in the middle and a little sword (or tick) that fades in
         --// Library.SwordTicks = false -> classic tick, Library.SmoothToggles = false -> quick snap instead of a fade
         local function GlyphColor()
             return Library.Scheme.AccentColor:Lerp(Color3.new(1, 1, 1), 0.55)
@@ -5821,22 +5820,23 @@ do
             Parent = Button,
         })
 
-        --// the star outline (this is the checkbox's border now)
-        local StarHolder, StarEdges = BuildStarOutline(Checkbox, 1.6, Checkbox.ZIndex + 1)
-        StarHolder.Size = UDim2.fromOffset(24, 24)
+        --// the diamond outline (this is the checkbox's border now)
+        local StarHolder, StarEdges = BuildDiamondOutline(Checkbox, 1.6, Checkbox.ZIndex + 1)
+        StarHolder.Size = UDim2.fromOffset(22, 22)
         local StarScale = New("UIScale", { Scale = 1, Parent = StarHolder })
 
-        --// a soft accent glow in the middle of the star, never a full solid fill
+        --// a soft accent glow in the middle of the diamond, never a full solid fill
         local CheckFill = New("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             BackgroundColor3 = "AccentColor",
             BackgroundTransparency = Toggle.Value and 0.65 or 1,
-            Position = UDim2.new(0.5, 0, 0.5, 1),
-            Size = UDim2.fromOffset(11, 11),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Rotation = 45,
+            Size = UDim2.fromOffset(10, 10),
             Parent = Checkbox,
         })
         New("UICorner", {
-            CornerRadius = UDim.new(1, 0),
+            CornerRadius = UDim.new(0, 2),
             Parent = CheckFill,
         })
 
@@ -5844,7 +5844,7 @@ do
             local Holder = New("Frame", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
                 BackgroundTransparency = 1,
-                Position = UDim2.new(0.5, 0, 0.5, 1),
+                Position = UDim2.fromScale(0.5, 0.5),
                 Rotation = Rotation or 0,
                 Size = UDim2.fromOffset(18, 18),
                 ZIndex = Checkbox.ZIndex + ZOffset,
@@ -5886,16 +5886,16 @@ do
             Part(TickHolder, GlyphColor, 10.8, 9, 10, 2, -47, UDim.new(1, 0)),
         }
 
-        --// a second star that drifts outwards and fades when it gets turned on
+        --// a second diamond that drifts outwards and fades when it gets turned on
         local Ring = New("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             BackgroundTransparency = 1,
             Position = UDim2.fromScale(0.5, 0.5),
-            Size = UDim2.fromOffset(24, 24),
+            Size = UDim2.fromOffset(22, 22),
             ZIndex = Checkbox.ZIndex + 1,
             Parent = Checkbox,
         })
-        local _, RingEdges = BuildStarOutline(Ring, 1.2, Checkbox.ZIndex + 1)
+        local _, RingEdges = BuildDiamondOutline(Ring, 1.2, Checkbox.ZIndex + 1)
         for _, Edge in RingEdges do
             Edge.BackgroundTransparency = 1
         end
@@ -5956,10 +5956,9 @@ do
             TweenService:Create(CheckFill, Fade, { BackgroundTransparency = On and 0.65 or 1 }):Play()
 
             if On and LastValue == false then
-                Ring.Size = UDim2.fromOffset(24, 24)
-                Ring.Rotation = 0
+                Ring.Size = UDim2.fromOffset(22, 22)
                 local Drift = TweenInfo.new(Smooth and 0.6 or 0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-                TweenService:Create(Ring, Drift, { Size = UDim2.fromOffset(38, 38), Rotation = 36 }):Play()
+                TweenService:Create(Ring, Drift, { Size = UDim2.fromOffset(34, 34) }):Play()
                 for _, Edge in RingEdges do
                     Edge.BackgroundTransparency = 0.35
                     TweenService:Create(Edge, Drift, { BackgroundTransparency = 1 }):Play()
@@ -6169,7 +6168,7 @@ do
             Parent = Label,
         })
 
-        --// Pill switch: the track fills with the accent and glows, the knob is a star that spins as it slides
+        --// Pill switch: the track fills with the accent and glows, the knob is a diamond that flips as it slides
         local KNOB = SWITCH_TRACK_HEIGHT - 2
         local KnobOff = UDim2.new(0, 1 + KNOB / 2, 0.5, 0)
         local KnobOn = UDim2.new(1, -(1 + KNOB / 2), 0.5, 0)
@@ -6211,27 +6210,28 @@ do
             Parent = SwitchFill,
         })
 
-        --// the star knob
+        --// the diamond knob
         local Knob = New("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             BackgroundTransparency = 1,
             Position = Toggle.Value and KnobOn or KnobOff,
-            Rotation = Toggle.Value and 144 or 0,
+            Rotation = Toggle.Value and 180 or 0,
             Size = UDim2.fromOffset(KNOB, KNOB),
             ZIndex = Switch.ZIndex + 2,
             Parent = Switch,
         })
-        local _, KnobEdges = BuildStarOutline(Knob, 1.8, Switch.ZIndex + 2)
+        local _, KnobEdges = BuildDiamondOutline(Knob, 1.8, Switch.ZIndex + 2)
         local KnobCore = New("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             BackgroundColor3 = "FontColor",
-            Position = UDim2.fromScale(0.5, 0.55),
-            Size = UDim2.fromScale(0.34, 0.34),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Rotation = 45,
+            Size = UDim2.fromScale(0.3, 0.3),
             ZIndex = Switch.ZIndex + 2,
             Parent = Knob,
         })
         New("UICorner", {
-            CornerRadius = UDim.new(1, 0),
+            CornerRadius = UDim.new(0, 1),
             Parent = KnobCore,
         })
         local KnobScale = New("UIScale", { Scale = 1, Parent = Knob })
@@ -6278,7 +6278,7 @@ do
                 SwitchStroke.Transparency = 0.6
                 SwitchFill.BackgroundTransparency = On and 0.6 or 1
                 Knob.Position = Target
-                Knob.Rotation = On and 144 or 0
+                Knob.Rotation = On and 180 or 0
                 LastValue = On
                 return
             end
@@ -6287,9 +6287,9 @@ do
             TweenService:Create(Label, Fade, { TextTransparency = On and 0 or 0.35 }):Play()
             TweenService:Create(SwitchFill, Fade, { BackgroundTransparency = On and 0 or 1 }):Play()
 
-            --// slide across and spin two points' worth while it goes
+            --// slide across and do a half turn while it goes
             local Move = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-            TweenService:Create(Knob, Move, { Position = Target, Rotation = On and 144 or 0 }):Play()
+            TweenService:Create(Knob, Move, { Position = Target, Rotation = On and 180 or 0 }):Play()
             LastValue = On
         end
 
@@ -6701,7 +6701,7 @@ do
                 1,
                 0,
                 0,
-                Info.Compact and 15 or (22 + SLIDER_BAR_HEIGHT + SLIDER_BALL_MARGIN)
+                Info.Compact and 15 or (30 + SLIDER_BAR_HEIGHT + SLIDER_BALL_MARGIN)
             ),
             Visible = Slider.Visible,
             Parent = Container,
@@ -6760,6 +6760,7 @@ do
             ZIndex = Bar.ZIndex + 3,
             Parent = Info.Compact and Bar or TopRow,
         })
+        local DisplayScale = New("UIScale", { Scale = 1, Parent = DisplayLabel })
         if not Info.Compact then
             New("UICorner", {
                 CornerRadius = UDim.new(1, 0),
@@ -6862,7 +6863,7 @@ do
                 Parent = BallShadow,
             })
 
-            --// the knob is an arrow pointing straight up at the value
+            --// the knob: a small pin on the bar, with an arrow coming in diagonally and pointing right at it
             Ball = New("Frame", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
                 BackgroundTransparency = 1,
@@ -6874,11 +6875,42 @@ do
             local function ArrowColor()
                 return Library.Scheme.AccentColor:Lerp(Color3.new(1, 1, 1), 0.35)
             end
-            --// { X, Y, Width, Height, Rotation } in parts of the knob's size
+
+            local Pin = New("Frame", {
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                BackgroundColor3 = "FontColor",
+                Position = UDim2.fromScale(0.5, 0.5),
+                Size = UDim2.fromScale(0.42, 0.42),
+                ZIndex = Bar.ZIndex + 4,
+                Parent = Ball,
+            })
+            New("UICorner", {
+                CornerRadius = UDim.new(1, 0),
+                Parent = Pin,
+            })
+            New("UIStroke", {
+                Color = "AccentColor",
+                Thickness = 2,
+                Parent = Pin,
+            })
+            table.insert(ArrowParts, Pin)
+
+            --// drawn pointing up, then turned 225 degrees so it points down-left,
+            --// and moved up-right so its tip lands just against the pin
+            local Pointer = New("Frame", {
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                BackgroundTransparency = 1,
+                Position = UDim2.fromScale(0.945, 0.055),
+                Rotation = 225,
+                Size = UDim2.fromScale(0.85, 0.85),
+                ZIndex = Bar.ZIndex + 5,
+                Parent = Ball,
+            })
+            --// { X, Y, Width, Height, Rotation } in parts of the pointer's size
             for _, Shape in {
-                { 0.5, 0.6, 0.22, 0.8, 0 },       --// shaft
-                { 0.31, 0.2, 0.22, 0.58, 45 },    --// left side of the head
-                { 0.69, 0.2, 0.22, 0.58, -45 },   --// right side of the head
+                { 0.5, 0.6, 0.2, 0.8, 0 },        --// shaft
+                { 0.31, 0.2, 0.2, 0.58, 45 },     --// left side of the head
+                { 0.69, 0.2, 0.2, 0.58, -45 },    --// right side of the head
             } do
                 local Piece = New("Frame", {
                     AnchorPoint = Vector2.new(0.5, 0.5),
@@ -6886,8 +6918,8 @@ do
                     Position = UDim2.fromScale(Shape[1], Shape[2]),
                     Rotation = Shape[5],
                     Size = UDim2.fromScale(Shape[3], Shape[4]),
-                    ZIndex = Bar.ZIndex + 4,
-                    Parent = Ball,
+                    ZIndex = Bar.ZIndex + 5,
+                    Parent = Pointer,
                 })
                 New("UICorner", {
                     CornerRadius = UDim.new(1, 0),
@@ -6899,6 +6931,22 @@ do
                     Parent = Piece,
                 })
                 table.insert(ArrowParts, Piece)
+            end
+        end
+
+        --// faint quarter marks along the track
+        if not Info.Compact then
+            for _, Mark in { 0.25, 0.5, 0.75 } do
+                New("Frame", {
+                    AnchorPoint = Vector2.new(0.5, 0.5),
+                    BackgroundColor3 = "FontColor",
+                    BackgroundTransparency = 0.8,
+                    BorderSizePixel = 0,
+                    Position = UDim2.fromScale(Mark, 0.5),
+                    Size = UDim2.new(0, 2, 1, -4),
+                    ZIndex = Bar.ZIndex + 2,
+                    Parent = Bar,
+                })
             end
         end
 
@@ -7003,6 +7051,16 @@ do
                         Slider.Suffix
                     )
                 end
+            end
+
+            if not Info.Compact and DisplayLabel.Text ~= Slider.LastShownText then
+                if Slider.LastShownText ~= nil then
+                    DisplayScale.Scale = 1.12
+                    TweenService:Create(DisplayScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                        Scale = 1,
+                    }):Play()
+                end
+                Slider.LastShownText = DisplayLabel.Text
             end
 
             local X = (Slider.Value - Slider.Min) / (Slider.Max - Slider.Min)
