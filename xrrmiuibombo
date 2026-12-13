@@ -2274,9 +2274,9 @@ local SWITCH_ON_GRADIENT_FROM = Color3.fromRGB(205, 205, 205)
 local SWITCH_ON_GRADIENT_TO = Color3.new(1, 1, 1)
 local SWITCH_BALL_TWEEN = TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 
---// A slim diamond outline made of four thin lines. It scales with the frame it sits in.
---// Width is how wide it is compared with its height (1 = a square turned on its corner).
-local function BuildDiamondOutline(Parent, Thickness, ZIndex, Width)
+--// An eight-point star outline made of sixteen thin lines. It scales with the frame it sits in.
+--// Inner is how deep the dips between the points go (lower = spikier).
+local function BuildStarOutline(Parent, Thickness, ZIndex, Inner)
     local Holder = Instance.new("Frame")
     Holder.AnchorPoint = Vector2.new(0.5, 0.5)
     Holder.BackgroundTransparency = 1
@@ -2286,17 +2286,17 @@ local function BuildDiamondOutline(Parent, Thickness, ZIndex, Width)
     Holder.ZIndex = ZIndex
     Holder.Parent = Parent
 
-    local Half = (Width or 0.62) / 2
-    local Points = {
-        Vector2.new(0.5, 0),
-        Vector2.new(0.5 + Half, 0.5),
-        Vector2.new(0.5, 1),
-        Vector2.new(0.5 - Half, 0.5),
-    }
+    local Dip = Inner or 0.6
+    local Points = {}
+    for Index = 0, 15 do
+        local Angle = math.rad(-90 + Index * 22.5)
+        local Radius = (Index % 2 == 0) and 0.5 or 0.5 * Dip
+        Points[Index + 1] = Vector2.new(0.5 + math.cos(Angle) * Radius, 0.5 + math.sin(Angle) * Radius)
+    end
 
     local Edges = {}
-    for Index = 1, 4 do
-        local A, B = Points[Index], Points[Index % 4 + 1]
+    for Index = 1, 16 do
+        local A, B = Points[Index], Points[Index % 16 + 1]
         local Mid, Delta = (A + B) / 2, B - A
         local Edge = Instance.new("Frame")
         Edge.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -5802,16 +5802,17 @@ do
             Parent = Label,
         })
 
-        --// Diamond checkbox: a diamond outline, a soft accent glow in the middle and a little sword (or tick) that fades in
+        --// Star checkbox: an eight-point star outline, a soft accent glow in the middle and a little sword (or tick) that fades in
         --// Library.SwordTicks = false -> classic tick, Library.SmoothToggles = false -> quick snap instead of a fade
+        --// no accent on the sword: a white blade with grey fittings
         local function GlyphColor()
-            return Library.Scheme.AccentColor:Lerp(Color3.new(1, 1, 1), 0.55)
+            return Library.Scheme.FontColor
         end
         local function GuardColor()
-            return Library.Scheme.AccentColor
+            return Library.Scheme.FontColor:Lerp(Color3.new(0, 0, 0), 0.25)
         end
         local function GripColor()
-            return Library.Scheme.AccentColor:Lerp(Color3.new(0, 0, 0), 0.35)
+            return Library.Scheme.FontColor:Lerp(Color3.new(0, 0, 0), 0.5)
         end
 
         local Checkbox = New("Frame", {
@@ -5822,8 +5823,8 @@ do
             Parent = Button,
         })
 
-        --// the diamond outline (this is the checkbox's border now)
-        local StarHolder, StarEdges = BuildDiamondOutline(Checkbox, 1.6, Checkbox.ZIndex + 1)
+        --// the star outline (this is the checkbox's border now)
+        local StarHolder, StarEdges = BuildStarOutline(Checkbox, 1.4, Checkbox.ZIndex + 1)
         StarHolder.Size = UDim2.fromOffset(22, 22)
         local StarScale = New("UIScale", { Scale = 1, Parent = StarHolder })
 
@@ -5852,7 +5853,7 @@ do
                 ZIndex = Checkbox.ZIndex + ZOffset,
                 Parent = Checkbox,
             })
-            local Scale = New("UIScale", { Scale = 0.55, Parent = Holder })
+            local Scale = New("UIScale", { Scale = 0.72, Parent = Holder })
             return Holder, Scale
         end
         local function Part(Parent, Color, X, Y, W, H, Rotation, Round)
@@ -5888,7 +5889,7 @@ do
             Part(TickHolder, GlyphColor, 10.8, 9, 10, 2, -47, UDim.new(1, 0)),
         }
 
-        --// a second diamond that drifts outwards and fades when it gets turned on
+        --// a second star that drifts outwards and fades when it gets turned on
         local Ring = New("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             BackgroundTransparency = 1,
@@ -5897,7 +5898,7 @@ do
             ZIndex = Checkbox.ZIndex + 1,
             Parent = Checkbox,
         })
-        local _, RingEdges = BuildDiamondOutline(Ring, 1.2, Checkbox.ZIndex + 1)
+        local _, RingEdges = BuildStarOutline(Ring, 1.2, Checkbox.ZIndex + 1)
         for _, Edge in RingEdges do
             Edge.BackgroundTransparency = 1
         end
@@ -5937,15 +5938,14 @@ do
             end
 
             local GlyphOn = Toggle.Disabled and 0.6 or 0
+            local GlyphFade = TweenInfo.new(Smooth and 0.5 or 0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
             local function ShowParts(Parts, Visible)
                 for _, Piece in Parts do
-                    TweenService:Create(Piece, Fade, { BackgroundTransparency = Visible and GlyphOn or 1 }):Play()
+                    TweenService:Create(Piece, GlyphFade, { BackgroundTransparency = Visible and GlyphOn or 1 }):Play()
                 end
             end
             ShowParts(SwordParts, On and UseSword)
             ShowParts(TickParts, On and not UseSword)
-            TweenService:Create(SwordScale, Fade, { Scale = (On and UseSword) and 0.72 or 0.55 }):Play()
-            TweenService:Create(TickScale, Fade, { Scale = (On and not UseSword) and 0.72 or 0.55 }):Play()
 
             if Toggle.Disabled then
                 Label.TextTransparency = 0.8
@@ -5959,8 +5959,9 @@ do
 
             if On and LastValue == false then
                 Ring.Size = UDim2.fromOffset(22, 22)
+                Ring.Rotation = 0
                 local Drift = TweenInfo.new(Smooth and 0.6 or 0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-                TweenService:Create(Ring, Drift, { Size = UDim2.fromOffset(34, 34) }):Play()
+                TweenService:Create(Ring, Drift, { Size = UDim2.fromOffset(34, 34), Rotation = 22.5 }):Play()
                 for _, Edge in RingEdges do
                     Edge.BackgroundTransparency = 0.35
                     TweenService:Create(Edge, Drift, { BackgroundTransparency = 1 }):Play()
@@ -6170,7 +6171,7 @@ do
             Parent = Label,
         })
 
-        --// Pill switch: the track fills with the accent and glows, the knob is a diamond that flips as it slides
+        --// Pill switch: the track fills with the accent and glows, the knob is a star that spins as it slides
         local KNOB = SWITCH_TRACK_HEIGHT - 2
         local KnobOff = UDim2.new(0, 1 + KNOB / 2, 0.5, 0)
         local KnobOn = UDim2.new(1, -(1 + KNOB / 2), 0.5, 0)
@@ -6212,7 +6213,7 @@ do
             Parent = SwitchFill,
         })
 
-        --// the diamond knob
+        --// the star knob
         local Knob = New("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             BackgroundTransparency = 1,
@@ -6222,7 +6223,7 @@ do
             ZIndex = Switch.ZIndex + 2,
             Parent = Switch,
         })
-        local _, KnobEdges = BuildDiamondOutline(Knob, 1.8, Switch.ZIndex + 2)
+        local _, KnobEdges = BuildStarOutline(Knob, 1.6, Switch.ZIndex + 2)
         local KnobCore = New("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             BackgroundColor3 = "FontColor",
@@ -6865,7 +6866,7 @@ do
                 Parent = BallShadow,
             })
 
-            --// the knob: a slim accent gem with a soft glow behind it
+            --// the knob: a slim white handle with a small accent arrow on each side (< | >)
             Ball = New("Frame", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
                 BackgroundTransparency = 1,
@@ -6875,65 +6876,68 @@ do
                 Parent = Bar,
             })
 
-            local GemGlow = New("Frame", {
-                AnchorPoint = Vector2.new(0.5, 0.5),
-                BackgroundColor3 = "AccentColor",
-                BackgroundTransparency = 0.75,
-                Position = UDim2.fromScale(0.5, 0.5),
-                Size = UDim2.fromScale(1.1, 1.1),
-                ZIndex = Bar.ZIndex + 3,
-                Parent = Ball,
-            })
-            New("UICorner", {
-                CornerRadius = UDim.new(1, 0),
-                Parent = GemGlow,
-            })
-
-            --// a dark plate behind the outline so the gem reads on top of the fill
-            local GemPlate = New("Frame", {
-                AnchorPoint = Vector2.new(0.5, 0.5),
-                BackgroundColor3 = "MainColor",
-                Position = UDim2.fromScale(0.5, 0.5),
-                Rotation = 45,
-                Size = UDim2.fromScale(0.42, 0.42),
-                ZIndex = Bar.ZIndex + 4,
-                Parent = Ball,
-            })
-            New("UICorner", {
-                CornerRadius = UDim.new(0, 2),
-                Parent = GemPlate,
-            })
-
-            local _, GemEdges = BuildDiamondOutline(Ball, 2, Bar.ZIndex + 5, 0.6)
-            for _, Edge in GemEdges do
-                Edge.BackgroundColor3 = Library.Scheme.AccentColor
-                Library.Registry[Edge] = { BackgroundColor3 = "AccentColor" }
-                table.insert(ArrowParts, Edge)
-            end
-
-            --// a little shine in the middle
-            local GemCore = New("Frame", {
+            local Handle = New("Frame", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
                 BackgroundColor3 = "FontColor",
                 Position = UDim2.fromScale(0.5, 0.5),
-                Rotation = 45,
-                Size = UDim2.fromScale(0.2, 0.2),
+                Size = UDim2.new(0, 6, 1, -2),
                 ZIndex = Bar.ZIndex + 5,
                 Parent = Ball,
             })
             New("UICorner", {
-                CornerRadius = UDim.new(0, 1),
-                Parent = GemCore,
+                CornerRadius = UDim.new(1, 0),
+                Parent = Handle,
             })
-            table.insert(ArrowParts, GemPlate)
-            table.insert(ArrowParts, GemCore)
+            New("UIStroke", {
+                Color = "AccentColor",
+                Thickness = 1.5,
+                Parent = Handle,
+            })
+            table.insert(ArrowParts, Handle)
 
-            --// glow breathes up a little while hovered / dragged
+            --// Side = -1 for the left arrow (<), 1 for the right arrow (>)
+            local function Chevron(Side)
+                local Holder = New("Frame", {
+                    BackgroundTransparency = 1,
+                    Position = UDim2.new(0.5, Side * 9, 0.5, 0),
+                    Size = UDim2.fromOffset(0, 0),
+                    ZIndex = Bar.ZIndex + 5,
+                    Parent = Ball,
+                })
+                --// two short arms meeting at the tip, which faces away from the handle
+                for _, Arm in { -1, 1 } do
+                    local Piece = New("Frame", {
+                        AnchorPoint = Vector2.new(0.5, 0.5),
+                        BackgroundColor3 = "AccentColor",
+                        Position = UDim2.fromOffset(-Side * 2.1, Arm * 2.1),
+                        Rotation = -Side * Arm * 45,
+                        Size = UDim2.fromOffset(6.5, 2),
+                        ZIndex = Bar.ZIndex + 5,
+                        Parent = Holder,
+                    })
+                    New("UICorner", {
+                        CornerRadius = UDim.new(1, 0),
+                        Parent = Piece,
+                    })
+                    table.insert(ArrowParts, Piece)
+                end
+                return Holder
+            end
+            local LeftArrow = Chevron(-1)
+            local RightArrow = Chevron(1)
+
+            --// the arrows spread apart while you hover the slider
             Bar.MouseEnter:Connect(function()
-                TweenService:Create(GemGlow, Library.TweenInfo, { BackgroundTransparency = 0.6, Size = UDim2.fromScale(1.35, 1.35) }):Play()
+                if Slider.Disabled then
+                    return
+                end
+                local Spread = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+                TweenService:Create(LeftArrow, Spread, { Position = UDim2.new(0.5, -12, 0.5, 0) }):Play()
+                TweenService:Create(RightArrow, Spread, { Position = UDim2.new(0.5, 12, 0.5, 0) }):Play()
             end)
             Bar.MouseLeave:Connect(function()
-                TweenService:Create(GemGlow, Library.TweenInfo, { BackgroundTransparency = 0.75, Size = UDim2.fromScale(1.1, 1.1) }):Play()
+                TweenService:Create(LeftArrow, Library.TweenInfo, { Position = UDim2.new(0.5, -9, 0.5, 0) }):Play()
+                TweenService:Create(RightArrow, Library.TweenInfo, { Position = UDim2.new(0.5, 9, 0.5, 0) }):Play()
             end)
         end
 
